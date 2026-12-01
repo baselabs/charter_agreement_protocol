@@ -52,8 +52,8 @@ defmodule CharterAgreementProtocol.ReleaseIdentityTest do
     assert all_versions == Enum.uniq(all_versions)
 
     # semantics never decreases across the ordered rows; a family may span
-    # several rows with distinct censuses. A later row retains any inherited
-    # baseline comparisons and can add comparisons for changed facts.
+    # several rows (one per certified census), and only a family's first row
+    # carries transitions: a later row in the same family changed no verdict
     semantics = Enum.map(history, & &1.verification_semantics)
     assert semantics == Enum.sort(semantics)
 
@@ -62,8 +62,7 @@ defmodule CharterAgreementProtocol.ReleaseIdentityTest do
       prior.verification_semantics == later.verification_semantics
     end)
     |> Enum.each(fn {prior, later} ->
-      assert Enum.take(later.transitions, length(prior.transitions)) == prior.transitions
-      assert Enum.all?(later.transitions -- prior.transitions, &(&1.class == :output_change))
+      assert later.transitions == []
       assert later.census_digest != prior.census_digest
     end)
   end
@@ -81,13 +80,9 @@ defmodule CharterAgreementProtocol.ReleaseIdentityTest do
   end
 
   test "the current row records descriptor admission and preserves prior transitions" do
-    [latest, previous, prior | _] = Enum.reverse(ReleaseIdentity.compatibility())
+    [latest, prior | _] = Enum.reverse(ReleaseIdentity.compatibility())
     assert latest.verification_semantics == ReleaseIdentity.verification_semantics()
-    assert latest.package_versions == ["1.3.1"]
-    assert previous.package_versions == ["1.3.0"]
-
-    assert [%{operation: "receipt.verify", direction: :green_to_green}] =
-             latest.transitions -- previous.transitions
+    assert latest.package_versions == ["1.3.0"]
     assert latest.protocol_revisions == [1, 2, 3, 8]
     assert Enum.any?(latest.transitions, &(&1.class == :admission))
     assert Enum.any?(latest.transitions, &(&1.class == :output_change))

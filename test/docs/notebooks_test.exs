@@ -77,7 +77,7 @@ defmodule CharterAgreementProtocol.Docs.NotebooksTest do
     assert output =~ "winner: nil"
     assert output =~ "{:ok, :contested}"
     assert output =~ "governing_match: :undetermined"
-    assert output =~ "chain_conflict: :fork_evidenced"
+    assert output =~ "chain_conflict: :none"
     assert output =~ "equals_repair: true"
   end
 

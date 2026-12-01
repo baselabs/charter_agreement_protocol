@@ -432,8 +432,9 @@ defmodule CharterAgreementProtocol.ConformanceMutationGate do
     %{
       name: "receipt-conflict-silenced",
       path: "lib/charter_agreement_protocol/receipt.ex",
-      from: "    if chain.chain_topology == :forked or unrecognized_at_accepted_number?,",
-      to: "    if false,",
+      from:
+        "      conflict = if receipt.revision_number <= accepted_head, do: :fork_evidenced, else: :none",
+      to: "      conflict = :none",
       command: ~w(mix test test/charter_agreement_protocol/receipt_test.exs --seed 42)
     },
     %{

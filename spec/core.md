@@ -480,11 +480,12 @@ rejected [CAP-RECEIPT-signature-required]. The receipt's revision number
 MUST equal the number of the revision it names; a cross-number mismatch
 MUST be rejected [CAP-RECEIPT-revision-number-match]. A receipt inside a
 forked chain view MUST surface the conflict — the chain-conflict member
-is evidence, never suppressed [CAP-RECEIPT-conflict-visible]. A verifier
-MUST report the issuer's signed `outcome` claim verbatim and MUST NOT
-present it as an observed effect [CAP-RECEIPT-outcome-indeterminate].
-Unknown optional extension bodies MUST be retained byte-exactly through
-verification and named as quarantined [CAP-RECEIPT-extension-roundtrip].
+is evidence, never suppressed [CAP-RECEIPT-conflict-visible]. A receipt
+whose signed outcome claim cannot be tied to an observed effect verifies
+with outcome `indeterminate`; a verifier MUST NOT promote a signed claim
+to an observed fact [CAP-RECEIPT-outcome-indeterminate]. Unknown optional
+extension bodies MUST be retained byte-exactly through verification and
+named as quarantined [CAP-RECEIPT-extension-roundtrip].
 
 A chain-view receipt whose named revision is absent or whose revision
 facts have an `acceptance_status` other than `accepted` MUST NOT report a

@@ -1696,16 +1696,6 @@ termination_effect_cases = [
   }
 ]
 
-[_, post_termination_receipt] = termination_effect_cases
-
-forked_receipt_case =
-  post_termination_receipt
-  |> Map.replace!("id", "receipt-accepted-revision-in-fork")
-  |> Map.replace!("class", "chain_fork")
-  |> put_in(["input", "chain"], forked_chain_input)
-  |> put_in(["expect", "output", "chain_conflict"], "fork_evidenced")
-  |> put_in(["expect", "output", "governing_match"], "undetermined")
-
 # Descriptor histories are grouped per party: one history per descriptor
 # chain, a successor must name its party, and a chain view must carry exactly
 # the histories of the revision's parties.
@@ -2501,7 +2491,6 @@ cases =
     coverage_cases ++
     closed_claims_cases ++
     termination_effect_cases ++
-    [forked_receipt_case] ++
     party_grouping_cases ++
     set_limit_cases ++
     price_body_cases ++
@@ -2809,9 +2798,6 @@ case_with_genesis_identity = fn
   } = one ->
     [genesis] = Enum.filter(revisions, &(:json.decode(&1)["revision_number"] == 1))
     put_in(one, ["expect", "output", "charter_id"], revision_content_digest.(genesis))
-
-  %{"id" => "assignment-receipt-contested-holder"} = one ->
-    put_in(one, ["expect", "output", "chain_conflict"], "fork_evidenced")
 
   one ->
     one

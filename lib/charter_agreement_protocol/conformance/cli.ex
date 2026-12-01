@@ -12,7 +12,7 @@ defmodule CharterAgreementProtocol.Conformance.Cli do
 
   alias CharterAgreementProtocol.Conformance.{Corpus, Report, Runner}
 
-  @certified_index_sha256_base64url "b_iYG0IIq1YZwz1MTZ8-f89skt9XXhX02GDOSmGFvH4"
+  @certified_index_sha256_base64url "P3HeGj26KfNYWy2LKFTPvjZZhjEU4cafd4Z2agGcc64"
   @maximum_files 64
   @maximum_bytes 33_554_432
 
