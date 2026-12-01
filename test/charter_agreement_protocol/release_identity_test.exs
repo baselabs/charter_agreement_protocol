@@ -88,6 +88,7 @@ defmodule CharterAgreementProtocol.ReleaseIdentityTest do
 
     assert [%{operation: "receipt.verify", direction: :green_to_green}] =
              latest.transitions -- previous.transitions
+
     assert latest.protocol_revisions == [1, 2, 3, 8]
     assert Enum.any?(latest.transitions, &(&1.class == :admission))
     assert Enum.any?(latest.transitions, &(&1.class == :output_change))
