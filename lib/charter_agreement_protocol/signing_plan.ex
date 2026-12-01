@@ -196,7 +196,5 @@ defmodule CharterAgreementProtocol.SigningPlan do
   defp verify(:termination, compact, {revision, chain}, limits, profile),
     do: CAP.verify_termination(compact, revision, chain, limits, profile)
 
-  defp verify(_kind, _compact, _context, _limits, _profile), do: invalid_type()
-
   defp invalid_type, do: {:error, Error.new(:invalid_type, ["signing_plan"])}
 end

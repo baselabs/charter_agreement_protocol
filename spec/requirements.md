@@ -376,7 +376,7 @@ requirement. Regenerate with `mix run scripts/render_requirements.exs`.
 - Corpus: `signing.prepare:valid`
 - Gate: `CharterAgreementProtocol.Architecture.PreSignCheckTest`
 - Mutation: `signing-finish-verify-skip`
-- Mutation: `signing-finish-profile-skip`
+- Mutation: `signing-finish-reproduction-skip`
 
 ### CAP-CANONICALIZATION-ecmascript-number
 

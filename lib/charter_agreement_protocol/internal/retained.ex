@@ -36,24 +36,15 @@ defmodule CharterAgreementProtocol.Internal.Retained do
   end
 
   @spec same_chain?(ChainFacts.t(), ChainFacts.t()) :: boolean()
-  def same_chain?(supplied, verified) do
-    Map.delete(supplied, :revision_facts) === Map.delete(verified, :revision_facts) and
-      same_revisions?(supplied.revision_facts, verified.revision_facts)
-  end
+  def same_chain?(supplied, verified), do: votes_sorted(supplied) === votes_sorted(verified)
 
   # The top-level acceptance facts are sorted independently of the order of
-  # votes within each revision.
-  defp same_revisions?(
-         [%RevisionFacts{acceptance_facts: votes} = actual | rest],
-         [expected | verified]
-       ) do
-    Map.delete(actual, :acceptance_facts) === Map.delete(expected, :acceptance_facts) and
-      list?(votes) and Enum.sort(votes) === Enum.sort(expected.acceptance_facts) and
-      same_revisions?(rest, verified)
-  end
+  # votes within each revision, so votes compare as a sorted list.
+  defp votes_sorted(%ChainFacts{revision_facts: revisions} = facts),
+    do: %{facts | revision_facts: Enum.map(revisions, &sort_votes/1)}
 
-  defp same_revisions?([], []), do: true
-  defp same_revisions?(_supplied, _verified), do: false
+  defp sort_votes(%RevisionFacts{acceptance_facts: votes} = facts),
+    do: if(list?(votes), do: %{facts | acceptance_facts: Enum.sort(votes)}, else: facts)
 
   defp retained_revisions(%ChainFacts{revision_facts: facts}) when is_list(facts) do
     collect_retained(facts, fn

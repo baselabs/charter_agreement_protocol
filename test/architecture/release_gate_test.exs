@@ -66,7 +66,7 @@ defmodule CharterAgreementProtocol.Architecture.ReleaseGateTest do
     signing-termination-code-collapse
     signing-finish-default-limits
     signing-finish-verify-skip
-    signing-finish-profile-skip
+    signing-finish-reproduction-skip
     signing-set-profile-skip
     signing-set-profile-narrow
     signing-set-limits-skip

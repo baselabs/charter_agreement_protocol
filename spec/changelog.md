@@ -8,6 +8,15 @@ changelog (`../CHANGELOG.md`): a package release ships a specification
 revision, but a specification revision does not require a package
 release.
 
+## 2026-12-01 — governing queries and finishing recheck retained inputs
+
+Governing queries re-verify the retained artifacts behind supplied chain
+facts and return `invalid_type` when the facts disagree. Finishing
+reproduces the supplied plan from its retained request before assembly.
+The mutation `signing-finish-reproduction-skip` replaces
+`signing-finish-profile-skip`, which reproduction makes equivalent to the
+unmutated finisher.
+
 ## 2026-11-27 — receipt inspection
 
 Inspection preserves a verified receipt's exact signed segments and reports

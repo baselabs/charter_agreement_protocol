@@ -450,7 +450,7 @@ defmodule CharterAgreementProtocol.RequirementMap do
        {:corpus, ["signing.prepare:valid"]},
        {:gate, CharterAgreementProtocol.Architecture.PreSignCheckTest},
        {:mutation, "signing-finish-verify-skip"},
-       {:mutation, "signing-finish-profile-skip"}
+       {:mutation, "signing-finish-reproduction-skip"}
      ]},
     {"CAP-CANONICALIZATION-ecmascript-number",
      [

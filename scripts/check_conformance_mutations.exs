@@ -571,8 +571,8 @@ defmodule CharterAgreementProtocol.ConformanceMutationGate do
     %{
       name: "chain-receipt-context-profile-skip",
       path: "lib/charter_agreement_protocol/receipt.ex",
-      from: "Chain.verify(revisions, acceptances, descriptors, terminations, limits, profile)",
-      to: "Chain.verify(revisions, acceptances, descriptors, terminations, limits)",
+      from: "Chain.verify_set(artifacts, limits, profile)",
+      to: "Chain.verify_set(artifacts, limits, Profile.full())",
       command: ~w(mix test test/conformance/corpus_test.exs --seed 42)
     },
     %{
@@ -696,22 +696,22 @@ defmodule CharterAgreementProtocol.ConformanceMutationGate do
     %{
       name: "signing-finish-default-limits",
       path: "lib/charter_agreement_protocol/signing_plan.ex",
-      from: "SigningInput.assemble_under(input, signature, plan.limits)",
+      from: "SigningInput.assemble_under(input, signature, verified.limits)",
       to: "SigningInput.assemble_under(input, signature, Limits.default())",
       command: ~w(mix test test/conformance/corpus_test.exs --seed 42)
     },
     %{
       name: "signing-finish-verify-skip",
       path: "lib/charter_agreement_protocol/signing_plan.ex",
-      from: "verify(input.kind, compact, plan.verify_with, plan.limits, plan.profile)",
+      from: "verify(input.kind, compact, verified.verify_with, verified.limits, verified.profile)",
       to: "{:ok, nil}",
       command: ~w(mix test test/conformance/corpus_test.exs --seed 42)
     },
     %{
-      name: "signing-finish-profile-skip",
+      name: "signing-finish-reproduction-skip",
       path: "lib/charter_agreement_protocol/signing_plan.ex",
-      from: "verify(input.kind, compact, plan.verify_with, plan.limits, plan.profile)",
-      to: "verify(input.kind, compact, plan.verify_with, plan.limits, Profile.full())",
+      from: "{:ok, verified} when verified === plan -> {:ok, verified}",
+      to: "{:ok, _verified} -> {:ok, plan}",
       command: ~w(mix test test/conformance/corpus_test.exs --seed 42)
     },
     %{
