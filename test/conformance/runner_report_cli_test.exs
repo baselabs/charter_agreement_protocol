@@ -40,7 +40,7 @@ defmodule CharterAgreementProtocol.Conformance.RunnerReportCliTest do
     {:ok, corpus} = Corpus.load(shipped_files())
     ed = CorpusAlgorithms.select(corpus.cases, :ed25519)
     ml = CorpusAlgorithms.select(corpus.cases, :ml_dsa)
-    assert length(ed) == 843
+    assert length(ed) == 844
     assert length(ml) == 88
     assert length(ed) + length(ml) == 932
     assert Enum.sort(ed ++ ml) == Enum.sort(corpus.cases)
