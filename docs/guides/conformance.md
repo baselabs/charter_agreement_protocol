@@ -2,7 +2,9 @@
 
 The source of record is `priv/conformance` in this repository. Consumers
 pin a Git commit and the raw index digest, which in turn authenticates each
-case file. Every row runs on a capable verifier and the browser bundle.
+case file. Each file stores one canonical case per line. Readers also
+accept the compact form used by frozen releases. Every row runs on a
+capable verifier and the browser bundle.
 The limited substrate uses the explicit `expect_limited` outcome when supplied.
 A serialized signing context is verified before claims are prepared. A
 receipt case with an ML-DSA chain can therefore report a substrate error
@@ -31,10 +33,10 @@ is the one place in the guides where they are recorded.
 
 | Identity | Value |
 |---|---|
-| Corpus digest | `sha-256:AywW7PeGcSsfSE4L0cdaiVduHBu1EJ_qsFU3Fu4Wi-I` |
-| Index SHA-256 (base64url) | `b_iYG0IIq1YZwz1MTZ8-f89skt9XXhX02GDOSmGFvH4` |
+| Corpus digest | `sha-256:qwJDdhxX8U8-e8jJnXRckxlI-JIjvy1YOPBf1KVBqFI` |
+| Index SHA-256 (base64url) | `iL9QGWztF6ukz1Mr078JhkgNbn8omjpgNDfXKaMVau4` |
 | Extension registry digest | `sha-256:u754joyHGcLCTm1LYV2s6eHauUUdDfJDwwyhbAbxvzc` |
-| Specification digest | `sha-256:ICq5yzk3vVi_20Ahj3il4Po1y1gGf3eKFsqhyXsY6P4` |
+| Specification digest | `sha-256:fPOFPdUmRRmVBIpsJOhQ8u7gOqK8LDjireF91LpH48g` |
 | Cases | 932, in 18 case files |
 
 The [TypeScript source pin](../../priv/verifier-source.json) selects the

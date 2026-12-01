@@ -4,6 +4,9 @@ All notable public changes to `charter_agreement_protocol` are documented here.
 
 ## [Unreleased]
 
+- Store one canonical case per line in generated conformance files.
+  Readers also accept the compact layout in earlier releases.
+
 - Report fork evidence for receipts that name accepted revisions. Clarify
   that the outcome is the issuer's signed claim.
 

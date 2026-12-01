@@ -1,7 +1,7 @@
 defmodule CharterAgreementProtocol.Architecture.ReleaseMetadataTest do
   use ExUnit.Case, async: true
 
-  @index_sha "b_iYG0IIq1YZwz1MTZ8-f89skt9XXhX02GDOSmGFvH4"
+  @index_sha "iL9QGWztF6ukz1Mr078JhkgNbn8omjpgNDfXKaMVau4"
 
   test "the package ships release evidence without maintainer tooling" do
     files = CharterAgreementProtocol.MixProject.project()[:package][:files]

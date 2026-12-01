@@ -182,8 +182,8 @@ defmodule CharterAgreementProtocol.ConformanceMutationGate do
     %{
       name: "case-float-token-collapse",
       path: "lib/charter_agreement_protocol/conformance/corpus.ex",
-      from: "do: CaseJson.encode(value)",
-      to: "do: Canonicalization.encode(value)",
+      from: "case CaseJson.encode(value) do",
+      to: "case Canonicalization.encode(value) do",
       command: ~w(mix test test/conformance/case_json_test.exs --seed 42)
     },
     %{

@@ -70,8 +70,15 @@ The corpus digest is
 written as `sha-256:` followed by unpadded base64url.
 
 Each case file has exactly two members: `format`
-(`"charter-agreement-protocol-conformance-cases"`) and `cases`, a list. Each case has
-exactly five members:
+(`"charter-agreement-protocol-conformance-cases"`) and `cases`, a list.
+
+Generated files store one canonical case per line. The only additions to
+the compact encoding are LF after the opening `[` of a nonempty `cases`
+array, after each comma between cases, before the closing `]`, and at
+end of file. An empty array stays `[]` and the file ends with LF. The
+reader also accepts the compact bytes used by frozen corpora.
+
+Each case has exactly five members:
 
 | Member | Content |
 |---|---|
@@ -97,8 +104,8 @@ Load in this order, and refuse the corpus at the first failure:
 4. Refuse an index with `total_cases` of 0.
 5. Check that the directory holds exactly `index.json` plus the listed files, and that
    each file's SHA-256 matches its entry.
-6. Decode each case file, check its encoding with float tokens retained, and check
-   its shape.
+6. Decode each case file, check that its encoding is one of the two exact layouts
+   with float tokens retained, and check its shape.
 7. Check each file's case count and the total.
 8. Check every case's shape, its surface and class names, and that ids are unique.
 9. Check the applicability table: for each surface and class, a count must equal the
