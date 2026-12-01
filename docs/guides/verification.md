@@ -117,9 +117,13 @@ evidence, but they no longer compete. Nothing in CAP orders digests to break a t
 
 ## The governing revision
 
-`governing_revision/2` takes the verified `ChainFacts` and an instant, either a UTC
-`DateTime` or a `CharterAgreementProtocol.Timestamp`. It returns `{:ok, digest}`,
-`{:ok, :contested}` or `{:ok, :none}`.
+Pass the unchanged `ChainFacts` from `verify_chain` and an instant to
+`governing_revision/2`. The instant can be a UTC `DateTime` or a
+`CharterAgreementProtocol.Timestamp`. CAP checks the supplied facts against
+a view rebuilt from the retained artifacts. If they agree, the query returns
+`{:ok, digest}`, `{:ok, :contested}` or `{:ok, :none}`. It returns
+`:invalid_type` for inconsistent facts or a verification error if an
+artifact fails verification.
 
 It considers accepted, non-superseded revisions that are in effect at that instant.
 A revision is in effect from `effective_from` (inclusive) to `effective_until`

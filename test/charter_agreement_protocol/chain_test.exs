@@ -49,6 +49,29 @@ defmodule CharterAgreementProtocol.ChainTest do
              CharterAgreementProtocol.governing_revision(facts, at!("2026-08-25T12:00:00Z"))
   end
 
+  test "governing revision refuses edited acceptance facts" do
+    setup = ChainFixture.base()
+
+    assert {:ok, facts} =
+             CharterAgreementProtocol.verify_chain(
+               [setup.genesis.bytes],
+               [],
+               ChainFixture.descriptors(setup),
+               [],
+               Limits.default()
+             )
+
+    at = at!("2026-08-25T12:00:00Z")
+    assert {:ok, :none} = CharterAgreementProtocol.governing_revision(facts, at)
+
+    [proposed] = facts.revision_facts
+    assert proposed.acceptance_status == :proposed
+    edited = %{facts | revision_facts: [%{proposed | acceptance_status: :accepted}]}
+
+    assert {:error, %Error{code: :invalid_type, subject: ["chain"]}} =
+             CharterAgreementProtocol.governing_revision(edited, at)
+  end
+
   test "requires both bound roles and advances to the highest effective accepted revision" do
     setup = ChainFixture.base()
     revision_2 = ChainFixture.successor(setup.genesis, 2)
@@ -167,7 +190,7 @@ defmodule CharterAgreementProtocol.ChainTest do
     assert {:ok, :none} =
              Chain.governing_revision(facts, at!("2026-08-26T13:00:00Z"))
 
-    assert {:ok, :none} =
+    assert {:error, %Error{code: :invalid_type}} =
              CharterAgreementProtocol.governing_revision(
                %{facts | revision_facts: []},
                at!("2026-08-26T13:00:00Z")
@@ -196,13 +219,11 @@ defmodule CharterAgreementProtocol.ChainTest do
 
     cyclic = %{genesis | prev_revision_digest: successor.revision_digest}
 
-    assert {:ok, digest} =
+    assert {:error, %Error{code: :invalid_type}} =
              CharterAgreementProtocol.governing_revision(
                %{facts | revision_facts: [cyclic, successor]},
                at!("2026-08-26T12:59:59Z")
              )
-
-    assert digest == revision_2.digest
   end
 
   test "rejects missing predecessor bindings and invalid supersession targets" do

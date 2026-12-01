@@ -1047,8 +1047,9 @@ defmodule CharterAgreementProtocol do
   @doc """
   Find the revision that governs at one instant.
 
-  `chain_facts` comes from `verify_chain/5`. `at` is the instant you ask
-  about, as a UTC `DateTime` or a `CharterAgreementProtocol.Timestamp`. CAP
+  Pass the `ChainFacts` returned by `verify_chain`. CAP re-verifies the
+  retained artifacts and checks the supplied facts before selecting a revision.
+  `at` is the instant you ask about, as a UTC `DateTime` or a `CharterAgreementProtocol.Timestamp`. CAP
   never reads a clock, so pass the current time yourself when that is what
   you mean.
 
@@ -1069,7 +1070,9 @@ defmodule CharterAgreementProtocol do
     legacy revision or a met termination quorum for that revision in revision 8.
 
   A malformed `DateTime` or one in another time zone returns
-  `:governing_invalid`. Unsupported types return `:invalid_type`.
+  `:governing_invalid`. Unsupported types or facts that contradict the
+  retained artifacts return `:invalid_type`. Re-verification can also
+  return a chain verification error.
 
   ## Examples
 
@@ -1154,9 +1157,10 @@ defmodule CharterAgreementProtocol do
     as: :prepare
 
   @doc """
-  Assemble a signature under the plan's limits and run public verification
-  with its CAP-derived context and profile. Returns the verified compact.
-  Keep the plan's internal fields as returned by `prepare_signing/5`.
+  Pass the unchanged plan returned by `prepare_signing/5`. CAP repeats
+  preparation from the retained request and returns `:invalid_type` if the
+  plan cannot be reproduced. It then assembles the signature and returns
+  the compact only after public verification under the plan's settings.
 
   ## Examples
 

@@ -398,7 +398,7 @@ defmodule CharterAgreementProtocol.SigningInput do
   defp governing_at_effective_time(termination, revision, chain) do
     digest = CharterRevision.digest(revision)
 
-    case Chain.governing_revision(chain, termination.effective_at) do
+    case Chain.governing_revision_verified(chain, termination.effective_at) do
       {:ok, ^digest} -> :ok
       _not_governing -> refused()
     end

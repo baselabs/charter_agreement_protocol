@@ -2,15 +2,138 @@ defmodule CharterAgreementProtocol.Internal.Retained do
   @moduledoc "Retained byte extraction for re-verification. CAP never authorizes."
 
   alias CharterAgreementProtocol.{
+    AcceptanceFacts,
+    ArtifactSet,
     Base64Url,
+    ChainFacts,
     CharterRevision,
     CompactJws,
     DescriptorChain,
     DescriptorFacts,
     Error,
     ForkEvidence,
-    PartyDescriptor
+    PartyDescriptor,
+    RevisionFacts,
+    TerminationFacts
   }
+
+  @spec chain(ChainFacts.t()) :: {:ok, ArtifactSet.t()} | :error
+  def chain(%ChainFacts{} = facts) do
+    with {:ok, revisions} <- retained_revisions(facts),
+         {:ok, acceptances} <- retained_acceptances(facts),
+         {:ok, descriptors} <- retained_descriptors(facts),
+         {:ok, terminations} <- retained_terminations(facts) do
+      {:ok,
+       %ArtifactSet{
+         revisions: revisions,
+         acceptances: acceptances,
+         descriptors: descriptors,
+         terminations: terminations
+       }}
+    else
+      _invalid -> :error
+    end
+  end
+
+  @spec same_chain?(ChainFacts.t(), ChainFacts.t()) :: boolean()
+  def same_chain?(supplied, verified) do
+    Map.delete(supplied, :revision_facts) === Map.delete(verified, :revision_facts) and
+      same_revisions?(supplied.revision_facts, verified.revision_facts)
+  end
+
+  # The top-level acceptance facts are sorted independently of the order of
+  # votes within each revision.
+  defp same_revisions?(
+         [%RevisionFacts{acceptance_facts: votes} = actual | rest],
+         [expected | verified]
+       ) do
+    Map.delete(actual, :acceptance_facts) === Map.delete(expected, :acceptance_facts) and
+      list?(votes) and Enum.sort(votes) === Enum.sort(expected.acceptance_facts) and
+      same_revisions?(rest, verified)
+  end
+
+  defp same_revisions?([], []), do: true
+  defp same_revisions?(_supplied, _verified), do: false
+
+  defp retained_revisions(%ChainFacts{revision_facts: facts}) when is_list(facts) do
+    collect_retained(facts, fn
+      %RevisionFacts{revision: %CharterRevision{canonical_bytes: bytes}} when is_binary(bytes) ->
+        {:ok, bytes}
+
+      _facts ->
+        :error
+    end)
+  end
+
+  defp retained_revisions(_facts), do: :error
+
+  defp retained_acceptances(%ChainFacts{acceptance_facts: facts}) when is_list(facts),
+    do: collect_retained(facts, &acceptance_compact/1)
+
+  defp retained_acceptances(_facts), do: :error
+
+  defp acceptance_compact(%AcceptanceFacts{acceptance: %{envelope: %CompactJws{} = envelope}}),
+    do: compact(envelope)
+
+  defp acceptance_compact(_facts), do: :error
+
+  defp retained_descriptors(%ChainFacts{descriptor_chains: chains}) when is_list(chains) do
+    with true <- list?(chains),
+         {:ok, groups} <- collect_retained(chains, &descriptor_compacts/1) do
+      compacts = groups |> List.flatten() |> Enum.uniq()
+      if compacts != [], do: {:ok, compacts}, else: :error
+    else
+      _failure -> :error
+    end
+  end
+
+  defp retained_descriptors(_facts), do: :error
+
+  defp descriptor_compacts(%DescriptorChain{descriptors: descriptors}) do
+    with true <- list?(descriptors),
+         {:ok, groups} <- collect_retained(descriptors, &descriptor_lineage/1) do
+      {:ok, List.flatten(groups)}
+    else
+      _failure -> :error
+    end
+  end
+
+  defp descriptor_compacts(_other), do: :error
+
+  defp descriptor_lineage(%DescriptorFacts{lineage: lineage}) do
+    if binaries?(lineage),
+      do: {:ok, lineage},
+      else: :error
+  end
+
+  defp descriptor_lineage(_other), do: :error
+
+  defp retained_terminations(%ChainFacts{termination_facts: facts}) when is_list(facts),
+    do: collect_retained(facts, &termination_compact/1)
+
+  defp retained_terminations(_facts), do: :error
+
+  defp termination_compact(%TerminationFacts{termination: %{envelope: %CompactJws{} = envelope}}),
+    do: compact(envelope)
+
+  defp termination_compact(_facts), do: :error
+
+  defp collect_retained(items, function) do
+    if list?(items), do: collect_items(items, function), else: :error
+  end
+
+  defp collect_items(items, function) do
+    Enum.reduce_while(items, {:ok, []}, fn item, {:ok, values} ->
+      case function.(item) do
+        {:ok, value} -> {:cont, {:ok, [value | values]}}
+        _failure -> {:halt, :error}
+      end
+    end)
+    |> case do
+      {:ok, values} -> {:ok, Enum.reverse(values)}
+      :error -> :error
+    end
+  end
 
   @spec list?(term()) :: boolean()
   def list?([]), do: true

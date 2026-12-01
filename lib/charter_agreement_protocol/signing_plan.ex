@@ -8,8 +8,8 @@ defmodule CharterAgreementProtocol.SigningPlan do
   receipt checked against a bare legacy revision. A revision-8 charter
   requires chain context for receipt preparation.
 
-  `public_key`, `verify_with`, `limits` and `profile` are internal fields.
-  Callers must retain the returned record without changing these fields.
+  Keep the returned record unchanged. Finishing repeats preparation from
+  the retained request and refuses a plan that does not match.
   """
 
   alias CharterAgreementProtocol, as: CAP
@@ -36,7 +36,7 @@ defmodule CharterAgreementProtocol.SigningPlan do
   }
 
   @enforce_keys [:signing_input, :key, :public_key, :verify_with, :limits, :profile]
-  defstruct @enforce_keys
+  defstruct @enforce_keys ++ [:preparation]
 
   @type t :: %__MODULE__{
           signing_input: SigningInput.t(),
@@ -49,7 +49,8 @@ defmodule CharterAgreementProtocol.SigningPlan do
             | ChainFacts.t()
             | CharterRevision.t(),
           limits: Limits.t(),
-          profile: Profile.t()
+          profile: Profile.t(),
+          preparation: {SigningInput.kind(), map(), term(), Limits.t(), Profile.t()}
         }
 
   @doc false
@@ -74,26 +75,34 @@ defmodule CharterAgreementProtocol.SigningPlan do
          public_key: public_key,
          verify_with: prepared.verify_with,
          limits: limits,
-         profile: profile
+         profile: profile,
+         preparation: {signing_input.kind, input, context, limits, profile}
        }}
     end
   end
 
   @doc false
   @spec finish(term(), term()) :: {:ok, binary()} | {:error, Error.t()}
-  def finish(
-        %__MODULE__{signing_input: %SigningInput{} = input, limits: _, profile: _, verify_with: _} =
-          plan,
-        signature
-      ) do
-    with :ok <- options(plan.limits, plan.profile),
-         {:ok, compact} <- SigningInput.assemble_under(input, signature, plan.limits),
-         {:ok, _facts} <- verify(input.kind, compact, plan.verify_with, plan.limits, plan.profile) do
+  def finish(%__MODULE__{} = plan, signature) do
+    with {:ok, verified} <- reprepare(plan),
+         input = verified.signing_input,
+         {:ok, compact} <- SigningInput.assemble_under(input, signature, verified.limits),
+         {:ok, _facts} <-
+           verify(input.kind, compact, verified.verify_with, verified.limits, verified.profile) do
       {:ok, compact}
     end
   end
 
   def finish(_plan, _signature), do: invalid_type()
+
+  defp reprepare(%__MODULE__{preparation: {kind, input, context, limits, profile}} = plan) do
+    case prepare(kind, input, context, limits, profile) do
+      {:ok, verified} when verified === plan -> {:ok, verified}
+      _invalid -> invalid_type()
+    end
+  end
+
+  defp reprepare(_plan), do: invalid_type()
 
   defp options(limits, profile) do
     with :ok <- Limits.check(limits), do: Profile.check(profile)

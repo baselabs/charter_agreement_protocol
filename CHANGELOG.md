@@ -4,6 +4,9 @@ All notable public changes to `charter_agreement_protocol` are documented here.
 
 ## [Unreleased]
 
+- Recheck retained artifacts before using chain facts to select the governing
+  revision. Return typed errors for altered facts and signing plans.
+
 - The signer guide and notebooks now install CAP 1.3 with signer 1.4.
 
 ## [1.3.0] — 2026-11-27

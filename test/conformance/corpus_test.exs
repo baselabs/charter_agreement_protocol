@@ -287,7 +287,7 @@ defmodule CharterAgreementProtocol.Conformance.CorpusTest do
 
                 {:ok, excluded} = Profile.new(algorithms: ["ML-DSA-65"])
 
-                assert {:error, %Error{code: :algorithm_outside_profile}} =
+                assert {:error, %Error{code: :invalid_type, subject: ["signing_plan"]}} =
                          CharterAgreementProtocol.finish_signing(
                            %{plan | profile: excluded},
                            signature

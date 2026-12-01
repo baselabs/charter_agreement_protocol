@@ -121,67 +121,48 @@ defmodule CharterAgreementProtocol.Chain do
 
   def verify_set(_set, _limits, _profile), do: invalid_type()
 
-  @doc "Compute the unique governing revision in this verified view at one UTC instant."
-  @spec governing_revision(term(), term()) ::
-          {:ok, binary() | :contested | :none} | {:error, Error.t()}
-  def governing_revision(%ChainFacts{} = facts, %DateTime{} = at) do
-    with {:ok, timestamp} <- timestamp(at) do
-      governing_revision(facts, timestamp)
+  defp reverify(%ChainFacts{revision_facts: [_ | _]} = facts) do
+    with {:ok, artifacts} <- Retained.chain(facts),
+         {:ok, verified} <- verify_set(artifacts, Limits.maximums(), Profile.full()),
+         true <- Retained.same_chain?(facts, verified) do
+      {:ok, verified}
+    else
+      {:error, %Error{}} = error -> error
+      _invalid -> invalid_type()
     end
   end
 
+  defp reverify(_facts), do: invalid_type()
+
+  @doc "Re-verify this view and compute the unique governing revision at one UTC instant."
+  @spec governing_revision(term(), term()) ::
+          {:ok, binary() | :contested | :none} | {:error, Error.t()}
+  def governing_revision(%ChainFacts{} = facts, %DateTime{} = at) do
+    with {:ok, timestamp} <- timestamp(at), do: governing_revision(facts, timestamp)
+  end
+
   def governing_revision(%ChainFacts{} = facts, %Timestamp{} = at) do
-    if timestamp_shape?(at) and governing_facts_shape?(facts) do
-      if terminated?(facts, at), do: {:ok, :none}, else: {:ok, select(facts, at)}
-    else
-      invalid_type()
+    with :ok <- check_timestamp(at),
+         {:ok, verified} <- reverify(facts) do
+      governing_revision_verified(verified, at)
     end
   end
 
   def governing_revision(_facts, _at), do: invalid_type()
 
-  defp governing_facts_shape?(facts) do
-    revisions = Map.get(facts, :revision_facts)
-    notices = Map.get(facts, :termination_facts)
-    superseded = Map.get(facts, :superseded_revision_digests)
-
-    Retained.binaries?(superseded) and Retained.list?(revisions) and Retained.list?(notices) and
-      Enum.all?(revisions, &governing_revision_shape?/1) and
-      Enum.all?(notices, &governing_notice_shape?/1)
+  @doc false
+  @spec governing_revision_verified(ChainFacts.t(), Timestamp.t()) ::
+          {:ok, binary() | :contested | :none}
+  def governing_revision_verified(facts, %Timestamp{} = at) do
+    if terminated?(facts, at), do: {:ok, :none}, else: {:ok, select(facts, at)}
   end
 
-  defp governing_revision_shape?(%RevisionFacts{
-         revision: revision,
-         revision_digest: digest,
-         revision_number: number,
-         prev_revision_digest: previous,
-         acceptance_status: status
-       }) do
-    is_binary(digest) and is_integer(number) and (is_nil(previous) or is_binary(previous)) and
-      status in [:accepted, :proposed] and Retained.revision_shape?(revision) and
-      timestamp_shape?(revision.effective_from) and
-      (is_nil(revision.effective_until) or timestamp_shape?(revision.effective_until))
+  defp check_timestamp(%Timestamp{ordering_ticks: ticks, fraction: fraction})
+       when is_integer(ticks) and is_binary(fraction) do
+    if String.valid?(fraction), do: :ok, else: invalid_type()
   end
 
-  defp governing_revision_shape?(_facts), do: false
-
-  defp governing_notice_shape?(%TerminationFacts{
-         governing_revision_digest: digest,
-         reason_code: reason,
-         effective_at: at,
-         party_role: role,
-         scope_status: scope
-       }) do
-    is_binary(digest) and is_binary(reason) and is_binary(role) and timestamp_shape?(at) and
-      scope in [:matched, :outside, :not_required, :not_verified]
-  end
-
-  defp governing_notice_shape?(_facts), do: false
-
-  defp timestamp_shape?(%Timestamp{ordering_ticks: ticks, fraction: fraction}),
-    do: is_integer(ticks) and is_binary(fraction) and String.valid?(fraction)
-
-  defp timestamp_shape?(_at), do: false
+  defp check_timestamp(_at), do: invalid_type()
 
   # One traversal bounds the whole input: every list must be proper and binary,
   # each list within max_artifact_set_items, and the aggregate byte sum within

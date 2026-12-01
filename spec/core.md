@@ -434,9 +434,12 @@ That answer MUST be cached once per key algorithm
 is reported as unavailable; capability reporting returns normally
 [CAP-SIGNING-runtime-support].
 
-Finishing MUST assemble the external signature and invoke the public
-artifact verifier with the CAP-derived context, plan limits and profile,
-returning the compact only on success [CAP-SIGNING-finish-verification].
+Finishing MUST reproduce the supplied plan by repeating preparation from
+the retained request. A plan with no retained request or one that does not
+match the reproduced plan MUST return `invalid_type`. Finishing MUST then
+assemble the external signature and invoke the public artifact verifier
+with the CAP-derived context, plan limits and profile, returning the
+compact only on success [CAP-SIGNING-finish-verification].
 
 Malformed retained context field types MUST return `invalid_type` in public
 verification and preparation [CAP-SIGNING-retained-input-totality]. Every field of caller-supplied chain facts,
@@ -566,6 +569,10 @@ artifact text within the count bound returns `invalid_type`. Exceeding
 either bound returns `limit_exceeded` [CAP-CHAIN-artifact-set-bounds].
 
 ## 6. Chain verification and governing revision
+
+Governing queries re-verify the retained artifacts before using chain facts.
+A supplied view that disagrees with the reconstructed facts returns `invalid_type` at `["chain"]`. An artifact
+verification failure returns its verification error.
 
 After validating limits, profile and list types, chain verification checks
 artifact set bounds, verifies descriptors, then reads revisions, including

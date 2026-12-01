@@ -20,7 +20,6 @@ defmodule CharterAgreementProtocol.Receipt do
   """
 
   alias CharterAgreementProtocol.{
-    AcceptanceFacts,
     ArtifactSet,
     Base64Url,
     Capability.Profile,
@@ -28,7 +27,6 @@ defmodule CharterAgreementProtocol.Receipt do
     ChainFacts,
     CharterRevision,
     CompactJws,
-    DescriptorChain,
     DescriptorFacts,
     Digest,
     Error,
@@ -41,7 +39,6 @@ defmodule CharterAgreementProtocol.Receipt do
     ReceiptInspection,
     RevisionFacts,
     Schema,
-    TerminationFacts,
     Timestamp
   }
 
@@ -478,101 +475,18 @@ defmodule CharterAgreementProtocol.Receipt do
   end
 
   defp reverify_context(%ChainFacts{} = facts, limits, profile) do
-    with {:ok, revisions} <- retained_revisions(facts),
-         {:ok, acceptances} <- retained_acceptances(facts),
-         {:ok, descriptors} <- retained_descriptors(facts),
-         {:ok, terminations} <- retained_terminations(facts),
-         {:ok, verified} <-
-           Chain.verify(revisions, acceptances, descriptors, terminations, limits, profile) do
+    with {:ok, artifacts} <- Retained.chain(facts),
+         {:ok, verified} <- Chain.verify_set(artifacts, limits, profile) do
       if Retained.compatible?(facts, verified),
         do: {:ok, {:chain, verified}},
         else: invalid_type()
     else
-      {:error, %Error{} = error} -> {:error, error}
+      :error -> invalid_type()
+      {:error, %Error{}} = error -> error
     end
   end
 
   defp reverify_context(_supplied, _limits, _profile), do: invalid_type()
-
-  defp retained_revisions(%ChainFacts{revision_facts: facts}) when is_list(facts) do
-    collect_retained(facts, fn
-      %RevisionFacts{revision: %CharterRevision{canonical_bytes: bytes}} when is_binary(bytes) ->
-        {:ok, bytes}
-
-      _facts ->
-        :error
-    end)
-  end
-
-  defp retained_revisions(_facts), do: invalid_type()
-
-  defp retained_acceptances(%ChainFacts{acceptance_facts: facts}) when is_list(facts),
-    do: collect_retained(facts, &acceptance_compact/1)
-
-  defp retained_acceptances(_facts), do: invalid_type()
-
-  defp acceptance_compact(%AcceptanceFacts{acceptance: %{envelope: %CompactJws{} = envelope}}),
-    do: Retained.compact(envelope)
-
-  defp acceptance_compact(_facts), do: :error
-
-  defp retained_descriptors(%ChainFacts{descriptor_chains: chains}) when is_list(chains) do
-    with true <- Retained.list?(chains),
-         {:ok, groups} <- collect_retained(chains, &descriptor_compacts/1) do
-      compacts = groups |> List.flatten() |> Enum.uniq()
-      if compacts != [], do: {:ok, compacts}, else: invalid_type()
-    else
-      _failure -> invalid_type()
-    end
-  end
-
-  defp retained_descriptors(_facts), do: invalid_type()
-
-  defp descriptor_compacts(%DescriptorChain{descriptors: descriptors}) do
-    with true <- Retained.list?(descriptors),
-         {:ok, groups} <- collect_retained(descriptors, &descriptor_lineage/1) do
-      {:ok, List.flatten(groups)}
-    else
-      _failure -> :error
-    end
-  end
-
-  defp descriptor_compacts(_other), do: :error
-
-  defp descriptor_lineage(%DescriptorFacts{lineage: lineage}) do
-    if Retained.binaries?(lineage),
-      do: {:ok, lineage},
-      else: :error
-  end
-
-  defp descriptor_lineage(_other), do: :error
-
-  defp retained_terminations(%ChainFacts{termination_facts: facts}) when is_list(facts),
-    do: collect_retained(facts, &termination_compact/1)
-
-  defp retained_terminations(_facts), do: invalid_type()
-
-  defp termination_compact(%TerminationFacts{termination: %{envelope: %CompactJws{} = envelope}}),
-    do: Retained.compact(envelope)
-
-  defp termination_compact(_facts), do: :error
-
-  defp collect_retained(items, function) do
-    if Retained.list?(items), do: collect_items(items, function), else: invalid_type()
-  end
-
-  defp collect_items(items, function) do
-    Enum.reduce_while(items, {:ok, []}, fn item, {:ok, values} ->
-      case function.(item) do
-        {:ok, value} -> {:cont, {:ok, [value | values]}}
-        _failure -> {:halt, :error}
-      end
-    end)
-    |> case do
-      {:ok, values} -> {:ok, Enum.reverse(values)}
-      :error -> invalid_type()
-    end
-  end
 
   defp project(receipt, {:revision, revision}) do
     with :ok <- recognized_claims(receipt, revision) do
@@ -653,7 +567,7 @@ defmodule CharterAgreementProtocol.Receipt do
   end
 
   defp governing_match(chain, receipt) do
-    case Chain.governing_revision(chain, receipt.occurred_at) do
+    case Chain.governing_revision_verified(chain, receipt.occurred_at) do
       {:ok, digest} when digest == receipt.revision_digest -> :match
       {:ok, :contested} -> :undetermined
       {:ok, _other} -> :mismatch
@@ -727,7 +641,7 @@ defmodule CharterAgreementProtocol.Receipt do
   end
 
   defp holder_revision(chain, receipt) do
-    case Chain.governing_revision(chain, receipt.occurred_at) do
+    case Chain.governing_revision_verified(chain, receipt.occurred_at) do
       {:ok, digest} when is_binary(digest) ->
         {:match, digest}
 

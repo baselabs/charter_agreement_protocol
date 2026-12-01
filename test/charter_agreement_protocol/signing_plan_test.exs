@@ -4,7 +4,13 @@ defmodule CharterAgreementProtocol.SigningPlanTest do
   alias CharterAgreementProtocol, as: CAP
   alias CharterAgreementProtocol.Signature
 
-  alias CharterAgreementProtocol.{Capability.Profile, DescriptorFixture, Error, Limits}
+  alias CharterAgreementProtocol.{
+    Capability.Profile,
+    DescriptorFixture,
+    Error,
+    Limits,
+    SigningPlan
+  }
 
   setup do
     descriptor = DescriptorFixture.genesis()
@@ -31,6 +37,45 @@ defmodule CharterAgreementProtocol.SigningPlanTest do
     assert {:ok, compact} = CAP.finish_signing(plan, signature)
     assert {:ok, _} = CAP.verify_descriptor(compact, nil, Limits.default())
     assert {:error, %Error{code: :signature_invalid}} = CAP.finish_signing(plan, <<0::512>>)
+  end
+
+  test "finishing refuses edited and independently constructed plans", %{
+    descriptor: descriptor,
+    input: input
+  } do
+    limits = Limits.default()
+    profile = Profile.full()
+    assert {:ok, plan} = CAP.prepare_signing(:party_descriptor, input, nil, limits, profile)
+
+    signature =
+      :crypto.sign(:eddsa, :none, plan.signing_input.message, [descriptor.private, :ed25519])
+
+    assert {:ok, _compact} = CAP.finish_signing(plan, signature)
+
+    hand_built =
+      struct(SigningPlan,
+        signing_input: plan.signing_input,
+        key: :matched,
+        public_key: plan.public_key,
+        verify_with: nil,
+        limits: limits,
+        profile: profile
+      )
+
+    public_key = elem(:crypto.generate_key(:eddsa, :ed25519, <<9::256>>), 0)
+    request = {:party_descriptor, Map.put(input, "public_key", public_key), nil, limits, profile}
+    wrong_snapshot = %{plan | public_key: public_key, preparation: request}
+
+    for supplied <- [
+          %{plan | key: :unnamed},
+          %{plan | public_key: <<0::256>>},
+          %{plan | profile: elem(Profile.new(algorithms: ["Ed25519"]), 1)},
+          hand_built,
+          wrong_snapshot
+        ] do
+      assert {:error, %Error{code: :invalid_type, subject: ["signing_plan"]}} =
+               CAP.finish_signing(supplied, signature)
+    end
   end
 
   test "snapshot key shape and membership have separate codes", %{input: input} do
