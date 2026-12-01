@@ -114,6 +114,7 @@ every case in the conformance corpus that ships with this package.
 The Elixir repository owns the canonical fixtures. TypeScript consumers pin
 the source commit and raw index SHA-256. The corpus includes full and
 capability-limited expectations for Node and browser verification.
+Generated case files store one canonical case per line.
 
 ## Documentation
 
