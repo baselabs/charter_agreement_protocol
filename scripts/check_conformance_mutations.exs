@@ -703,7 +703,8 @@ defmodule CharterAgreementProtocol.ConformanceMutationGate do
     %{
       name: "signing-finish-verify-skip",
       path: "lib/charter_agreement_protocol/signing_plan.ex",
-      from: "verify(input.kind, compact, verified.verify_with, verified.limits, verified.profile)",
+      from:
+        "verify(input.kind, compact, verified.verify_with, verified.limits, verified.profile)",
       to: "{:ok, nil}",
       command: ~w(mix test test/conformance/corpus_test.exs --seed 42)
     },
