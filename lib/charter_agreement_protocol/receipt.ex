@@ -505,7 +505,7 @@ defmodule CharterAgreementProtocol.Receipt do
         with :ok <- recognized_claims(receipt, revision) do
           {:ok,
            %{
-             chain_conflict: :none,
+             chain_conflict: chain_conflict(chain, false),
              governing_match: governing_match(chain, receipt),
              deployment_digest_matched: true
            }}
@@ -546,17 +546,21 @@ defmodule CharterAgreementProtocol.Receipt do
     if receipt.charter_id == chain.charter_id and
          MapSet.member?(roles, receipt.issuing_party_role) and
          MapSet.member?(roles, receipt.agent_party_role) do
-      conflict = if receipt.revision_number <= accepted_head, do: :fork_evidenced, else: :none
-
       {:ok,
        %{
-         chain_conflict: conflict,
+         chain_conflict: chain_conflict(chain, receipt.revision_number <= accepted_head),
          governing_match: governing_match(chain, receipt),
          deployment_digest_matched: false
        }}
     else
       claims_error()
     end
+  end
+
+  defp chain_conflict(chain, unrecognized_at_accepted_number?) do
+    if chain.chain_topology == :forked or unrecognized_at_accepted_number?,
+      do: :fork_evidenced,
+      else: :none
   end
 
   defp chain_roles(chain) do

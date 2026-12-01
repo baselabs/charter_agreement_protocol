@@ -654,6 +654,7 @@ defmodule CharterAgreementProtocol.RequirementMap do
     {"CAP-RECEIPT-conflict-visible",
      [
        {:corpus, ["receipt.verify:chain_fork"]},
+       {:gate, CharterAgreementProtocol.ReceiptTest},
        {:gate, CharterAgreementProtocol.Architecture.TermEvaluationVocabularyTest},
        {:mutation, "receipt-conflict-silenced"}
      ]},
@@ -778,7 +779,7 @@ defmodule CharterAgreementProtocol.RequirementMap do
      ]},
     {"CAP-RECEIPT-outcome-indeterminate",
      [
-       {:corpus, ["receipt.verify:outcome_indeterminate"]},
+       {:corpus, ["receipt.verify:outcome_indeterminate", "receipt.verify:valid"]},
        {:gate, CharterAgreementProtocol.Architecture.TermEvaluationVocabularyTest}
      ]},
     {"CAP-RECEIPT-extension-roundtrip",

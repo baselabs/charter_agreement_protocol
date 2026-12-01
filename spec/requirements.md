@@ -547,6 +547,7 @@ requirement. Regenerate with `mix run scripts/render_requirements.exs`.
 ### CAP-RECEIPT-conflict-visible
 
 - Corpus: `receipt.verify:chain_fork`
+- Gate: `CharterAgreementProtocol.ReceiptTest`
 - Gate: `CharterAgreementProtocol.Architecture.TermEvaluationVocabularyTest`
 - Mutation: `receipt-conflict-silenced`
 
@@ -648,7 +649,7 @@ requirement. Regenerate with `mix run scripts/render_requirements.exs`.
 
 ### CAP-RECEIPT-outcome-indeterminate
 
-- Corpus: `receipt.verify:outcome_indeterminate`
+- Corpus: `receipt.verify:outcome_indeterminate`, `receipt.verify:valid`
 - Gate: `CharterAgreementProtocol.Architecture.TermEvaluationVocabularyTest`
 
 ### CAP-RECEIPT-extension-roundtrip

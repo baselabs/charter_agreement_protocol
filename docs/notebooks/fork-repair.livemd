@@ -349,13 +349,11 @@ Map.take(receipt_facts, [:governing_match, :chain_conflict, :outcome])
 The receipt itself verifies. `governing_match` is `:undetermined` because no single
 revision governs at `occurred_at`, so CAP cannot say whether USD was the right one.
 
-`chain_conflict: :none` can look wrong inside a fork, but that field answers a narrower
-question: does the receipt name a revision this verifier has never seen? The USD revision
-is in the counterparty's chain, so the answer is no. The fork itself is reported by
-`chain_topology` and `fork_evidence` above.
+`chain_conflict: :fork_evidenced` records the fork even though the counterparty
+holds the USD revision as accepted.
 
-To see the other answer, give the counterparty a view that never saw EUR, and hand it a
-receipt that names EUR:
+The receipt can also reveal a fork absent from the supplied chain view. Give the
+counterparty a view that never saw EUR and a receipt that names EUR:
 
 ```elixir
 {:ok, %{receipt: eur_receipt}} =

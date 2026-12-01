@@ -4,6 +4,9 @@ All notable public changes to `charter_agreement_protocol` are documented here.
 
 ## [Unreleased]
 
+- Report fork evidence for receipts that name accepted revisions. Clarify
+  that the outcome is the issuer's signed claim.
+
 - Recheck retained artifacts before using chain facts to select the governing
   revision. Return typed errors for altered facts and signing plans.
 
