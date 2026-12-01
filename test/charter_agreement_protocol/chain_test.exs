@@ -200,10 +200,17 @@ defmodule CharterAgreementProtocol.ChainTest do
     [genesis, successor] = facts.revision_facts
     bad_revision = %{successor | revision: %{successor.revision | parties: nil}}
 
+    # Dropping genesis leaves a retained artifact set that fails chain
+    # verification, so the query returns that verification error.
+    assert {:error, %Error{code: :chain_invalid, subject: ["chain"]}} =
+             CharterAgreementProtocol.governing_revision(
+               %{facts | revision_facts: [bad_revision]},
+               at!("2026-08-26T13:00:00Z")
+             )
+
     for malformed <- [
           Map.delete(facts, :revision_facts),
           %{facts | revision_facts: [%{}]},
-          %{facts | revision_facts: [bad_revision]},
           %{facts | termination_facts: [%{}]},
           %{facts | termination_facts: [%{notice | effective_at: nil}]}
         ] do
