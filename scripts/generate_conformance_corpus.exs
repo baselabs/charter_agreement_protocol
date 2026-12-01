@@ -2859,7 +2859,7 @@ case_files =
     surface_cases = Map.fetch!(grouped, surface)
 
     {:ok, bytes} =
-      CharterAgreementProtocol.Internal.CaseJson.encode_file(
+      CharterAgreementProtocol.Internal.CaseJson.encode(
         tagged.(%{"format" => case_format, "cases" => surface_cases})
       )
 

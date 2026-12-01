@@ -754,13 +754,6 @@ before profile and profile before operation inputs. Case file readers MUST retai
 between integer tokens and tokens with a fraction or exponent, including
 whole-number floats such as `2.0` [CAP-CONFORMANCE-number-tokens].
 
-Generated case files use the canonical case document with LF immediately
-after the opening `[` of its nonempty `cases` array, after each comma
-between cases, before its closing `]`, and at end of file. An empty
-`cases` array stays `[]` with only the end-of-file LF. Readers accept
-this layout and the compact canonical form used by frozen corpora.
-The index authenticates the exact stored bytes.
-
 The Elixir repository owns the canonical corpus. Consumers MUST pin an exact
 source commit and the SHA-256 of the raw index bytes, check every case file
 against its index digest, and compare the vendored bytes with the blobs at

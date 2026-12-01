@@ -75,10 +75,9 @@ defmodule CharterAgreementProtocol.ConformanceTest.Builder do
     end)
   end
 
-  def replace_case_file(map, case_file), do: replace_case_bytes(map, case_bytes!(case_file))
-
-  def replace_case_bytes(map, bytes) do
+  def replace_case_file(map, case_file) do
     path = "cases/foundation.json"
+    bytes = case_bytes!(case_file)
 
     map
     |> Map.put(path, bytes)

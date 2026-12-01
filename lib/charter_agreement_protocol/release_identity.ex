@@ -2401,7 +2401,7 @@ defmodule CharterAgreementProtocol.ReleaseIdentity do
   @receipt_release %{
     @previous_release
     | package_versions: ["1.3.1"],
-      census_digest: "sha-256:qwJDdhxX8U8-e8jJnXRckxlI-JIjvy1YOPBf1KVBqFI",
+      census_digest: "sha-256:AywW7PeGcSsfSE4L0cdaiVduHBu1EJ_qsFU3Fu4Wi-I",
       transitions: @previous_release.transitions ++ [@receipt_fork_transition]
   }
   @compatibility @compatibility ++ [@receipt_release]

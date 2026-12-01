@@ -252,28 +252,17 @@ defmodule CharterAgreementProtocol.Conformance.Corpus do
 
   defp decode_canonical(bytes, kind) do
     with {:ok, value} <- Json.decode(bytes, case_limits(kind)),
-         true <- canonical_bytes?(bytes, value, kind) do
+         {:ok, ^bytes} <- encode_document(value, kind) do
       {:ok, plain(value)}
     else
       _failure -> if(kind == :index, do: index_error(), else: case_error())
     end
   end
 
-  defp canonical_bytes?(bytes, value, :case) do
-    case CaseJson.encode(value) do
-      {:ok, ^bytes} ->
-        true
+  defp encode_document(value, :case),
+    do: CaseJson.encode(value)
 
-      {:ok, canonical} ->
-        :binary.replace(bytes, "\n", "", [:global]) == canonical and
-          CaseJson.encode_file(value) == {:ok, bytes}
-
-      {:error, _reason} ->
-        false
-    end
-  end
-
-  defp canonical_bytes?(bytes, value, :index), do: Canonicalization.encode(value) == {:ok, bytes}
+  defp encode_document(value, :index), do: Canonicalization.encode(value)
 
   defp case_limits(:case) do
     {:ok, limits} =

@@ -27,42 +27,4 @@ defmodule CharterAgreementProtocol.Conformance.CaseJsonTest do
     assert {:ok, corpus} = Corpus.load(files)
     assert is_float(hd(corpus.cases)["input"]["float_value"])
   end
-
-  test "file encoding only inserts LFs around the outer cases and at EOF" do
-    plain = %{"format" => "fixture", "cases" => [%{"z" => [2.0, "\n", "]},{"]}, %{"a" => 1}]}
-    assert {:ok, value} = Canonicalization.from_plain(plain)
-    assert {:ok, compact} = CaseJson.encode(value)
-    assert {:ok, bytes} = CaseJson.encode_file(value)
-
-    assert bytes ==
-             ~s({"cases":[\n{"z":[2.0,"\\n","]},{"]},\n{"a":1}\n],"format":"fixture"}\n)
-
-    assert :binary.replace(bytes, "\n", "", [:global]) == compact
-
-    assert {:ok, empty} = Canonicalization.from_plain(%{plain | "cases" => []})
-    assert {:ok, ~s({"cases":[],"format":"fixture"}\n)} = CaseJson.encode_file(empty)
-    assert {:error, %Error{code: :invalid_type}} = CaseJson.encode_file(:null)
-  end
-
-  test "the corpus loader rejects alternate whitespace even with matching digests" do
-    compact = Builder.build()
-    path = "cases/foundation.json"
-    assert {:ok, original} = Corpus.load(compact)
-    assert {:ok, value} = Json.decode(Map.fetch!(compact, path))
-    assert {:ok, bytes} = CaseJson.encode_file(value)
-    assert {:ok, lined} = compact |> Builder.replace_case_bytes(bytes) |> Corpus.load()
-    assert lined.cases == original.cases
-
-    for malformed <- [
-          Map.fetch!(compact, path) <> "\n",
-          String.trim_trailing(bytes, "\n"),
-          "\n" <> bytes,
-          String.replace(bytes, "\n", "\r\n"),
-          String.replace(bytes, ~s("class":), ~s("class": ), global: false),
-          String.replace(bytes, ",\n", ",", global: false)
-        ] do
-      assert {:error, %Error{code: :corpus_case_invalid}} =
-               compact |> Builder.replace_case_bytes(malformed) |> Corpus.load()
-    end
-  end
 end
