@@ -8,6 +8,11 @@ changelog (`../CHANGELOG.md`): a package release ships a specification
 revision, but a specification revision does not require a package
 release.
 
+## 2026-12-01 — conformance case file layout
+
+Generated conformance files place one canonical case on each line. Readers
+also accept the compact canonical bytes of frozen corpora.
+
 ## 2026-12-01 — receipt conflict and signed outcome
 
 Receipt verification reports fork evidence for any receipt verified against a
