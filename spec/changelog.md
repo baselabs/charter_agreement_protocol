@@ -8,6 +8,11 @@ changelog (`../CHANGELOG.md`): a package release ships a specification
 revision, but a specification revision does not require a package
 release.
 
+## 2026-12-01 — receipt conflict and signed outcome
+
+Receipt verification reports fork evidence for any receipt verified against a
+forked chain view. The outcome preserves the issuer's signed claim verbatim.
+
 ## 2026-12-01 — governing queries and finishing recheck retained inputs
 
 Governing queries re-verify the retained artifacts behind supplied chain

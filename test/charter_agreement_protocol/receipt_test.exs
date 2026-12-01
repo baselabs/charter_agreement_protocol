@@ -104,6 +104,33 @@ defmodule CharterAgreementProtocol.ReceiptTest do
     refute facts.deployment_digest_matched
   end
 
+  test "an unseen later revision still reports the conflict in a forked view", context do
+    genesis = context.setup.genesis
+    left = ChainFixture.successor(genesis, 2, legal_text: "left\n")
+    right = ChainFixture.successor(genesis, 2, legal_text: "right\n")
+    revisions = [genesis, left, right]
+
+    acceptances = Enum.flat_map(revisions, &ChainFixture.dual_acceptances(&1, context.setup))
+
+    assert {:ok, %{chain_topology: :forked} = chain} =
+             CharterAgreementProtocol.verify_chain(
+               Enum.map(revisions, & &1.bytes),
+               Enum.map(acceptances, & &1.compact),
+               ChainFixture.descriptors(context.setup),
+               [],
+               context.limits
+             )
+
+    later = ChainFixture.successor(left, 3)
+    unseen = ReceiptFixture.compact(ReceiptFixture.claims(later), context.setup.issuer)
+
+    assert {:ok, unseen_facts} =
+             CharterAgreementProtocol.verify_receipt(unseen, chain, context.limits)
+
+    assert unseen_facts.chain_conflict == :fork_evidenced
+    refute unseen_facts.deployment_digest_matched
+  end
+
   test "recognized revision digest cannot claim a different revision number", context do
     claims = ReceiptFixture.claims(context.setup.genesis, %{"revision_number" => 2})
     compact = ReceiptFixture.compact(claims, context.setup.issuer)
@@ -280,8 +307,14 @@ defmodule CharterAgreementProtocol.ReceiptTest do
       |> ReceiptFixture.claims(%{"occurred_at" => "2026-08-25T12:00:01Z"})
       |> ReceiptFixture.compact(context.setup.issuer)
 
-    assert {:ok, %ReceiptFacts{governing_match: :undetermined, chain_conflict: :none}} =
+    assert {:ok, %ReceiptFacts{} = facts} =
              CharterAgreementProtocol.verify_receipt(compact, chain, context.limits)
+
+    assert facts.chain_conflict == :fork_evidenced
+    assert facts.governing_match == :undetermined
+    assert facts.revision_digest == left.digest
+    assert facts.deployment_digest_matched
+    assert facts.outcome == :effect_committed
   end
 
   test "unknown receipt roles fail before an interested-party signature can promote them",

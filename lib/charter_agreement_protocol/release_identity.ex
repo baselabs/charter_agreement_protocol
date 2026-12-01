@@ -2365,6 +2365,47 @@ defmodule CharterAgreementProtocol.ReleaseIdentity do
     }
   ]
 
+  @receipt_fork_output %{
+    "chain_conflict" => "fork_evidenced",
+    "decision" => "accepted",
+    "deployment_digest_matched" => true,
+    "governing_match" => "undetermined",
+    "optional_extensions_retained" => [],
+    "outcome" => "effect_committed",
+    "receipt_digest" => "sha-256:uI00Qi5xSUdZS0ypbEnI5UuKCR7ZEdm4DPtjvhp8DEU",
+    "revision_digest" => "sha-256:j9vaSLLwxMwF1zzLniUdZwUUAB6aTGEvwMRzP526s3o",
+    "revision_number" => 1
+  }
+
+  @receipt_fork_transition %{
+    class: :output_change,
+    direction: :green_to_green,
+    operation: "receipt.verify",
+    description: "Expose the fork in a receipt for an accepted revision.",
+    witnesses: [
+      %{
+        entry_point: "corpus_runner",
+        baselines: ["hex:1.0.0", "npm:1.0.0"],
+        from: "valid",
+        to: "valid",
+        cases: ["receipt-accepted-revision-in-fork"],
+        outputs: %{
+          "before" => Map.replace!(@receipt_fork_output, "chain_conflict", "none"),
+          "after" => @receipt_fork_output
+        }
+      }
+    ]
+  }
+
+  @previous_release List.last(@compatibility)
+  @receipt_release %{
+    @previous_release
+    | package_versions: ["1.3.1"],
+      census_digest: "sha-256:AywW7PeGcSsfSE4L0cdaiVduHBu1EJ_qsFU3Fu4Wi-I",
+      transitions: @previous_release.transitions ++ [@receipt_fork_transition]
+  }
+  @compatibility @compatibility ++ [@receipt_release]
+
   @manifest_version 1
   @verification_semantics 7
 

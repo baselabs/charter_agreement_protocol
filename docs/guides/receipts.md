@@ -92,9 +92,9 @@ remains signed evidence. A bare or unrecognized revision yields
 - `governing_match` is `:match` when the receipt's revision governed at
   `occurred_at`, `:mismatch` when another revision did (or none did, for example after
   a termination), and `:undetermined` when the view is contested at that instant.
-- `chain_conflict` is `:fork_evidenced` when the receipt names a revision you do not
-  hold as accepted, at or below the highest accepted number. That means a sibling you
-  have not seen. CAP reports it and selects no branch. Otherwise it is `:none`.
+- `chain_conflict` is `:fork_evidenced` when the supplied chain view is forked.
+  It also reports `:fork_evidenced` when the receipt names a revision outside the
+  accepted view at or below the highest accepted number. Otherwise it is `:none`.
 - `deployment_digest_matched` is `false` whenever the receipt names a revision you do
   not hold as accepted, because there is no binding in your view to compare against.
 
@@ -116,9 +116,9 @@ The [charter tour notebook](../notebooks/charter-tour.livemd) produces a receipt
 verifies it as the counterparty would. The
 [fork-repair notebook](../notebooks/fork-repair.livemd) verifies receipts inside an
 unresolved fork. A receipt that names a revision you hold reports
-`governing_match: :undetermined` with `chain_conflict: :none`, because two branches
-compete at that instant. A receipt that names a sibling you have never seen reports
-`chain_conflict: :fork_evidenced`.
+`governing_match: :undetermined` with `chain_conflict: :fork_evidenced` because two
+branches compete at that instant. A receipt naming an unseen sibling at an
+accepted number also reports `chain_conflict: :fork_evidenced`.
 
 ## Inspect a receipt
 

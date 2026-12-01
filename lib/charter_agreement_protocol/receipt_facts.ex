@@ -25,9 +25,9 @@ defmodule CharterAgreementProtocol.ReceiptFacts do
     before `occurred_at`.
   - `signing_key_id`: the `kid` that signed, when verified against chain
     facts. `nil` against a single revision, where no signature is checked.
-  - `chain_conflict`: `:fork_evidenced` when the receipt names a revision
-    that is not accepted in your view but whose number is at or below the
-    newest accepted revision. Otherwise `:none`.
+  - `chain_conflict`: `:fork_evidenced` in a forked chain view or when the
+    receipt names a revision outside the accepted view at or below the
+    highest accepted number. Otherwise `:none`.
   - `holder_match`: issuing role ownership at the receipt instant, evaluated
     when the verified view contains an accepted assignment.
   - `governing_match`: the receipt's revision compared with the revision
