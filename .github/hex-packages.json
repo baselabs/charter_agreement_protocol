@@ -111,6 +111,7 @@
       "priv/conformance/cases/governing_revision.json",
       "priv/conformance/cases/json-decode.json",
       "priv/conformance/cases/party_descriptor-verify.json",
+      "priv/conformance/cases/receipt-decode.json",
       "priv/conformance/cases/receipt-inspect.json",
       "priv/conformance/cases/receipt-verify.json",
       "priv/conformance/cases/schema-validate.json",
