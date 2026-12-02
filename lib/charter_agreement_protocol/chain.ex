@@ -36,13 +36,15 @@ defmodule CharterAgreementProtocol.Chain do
   @doc "Verify a complete caller-supplied charter artifact view."
   @spec verify(term(), term(), term(), term(), Limits.t()) ::
           {:ok, ChainFacts.t()} | {:error, Error.t()}
-  @spec verify(term(), term(), term(), term(), Limits.t(), Profile.t() | keyword()) ::
-          {:ok, ChainFacts.t()} | {:error, Error.t()}
-  @spec verify(term(), term(), term(), term(), Limits.t(), Profile.t(), keyword()) ::
-          {:ok, ChainFacts.t()} | {:error, Error.t()}
   def verify(revisions, acceptances, descriptors, terminations, limits),
     do: verify(revisions, acceptances, descriptors, terminations, limits, Profile.full(), [])
 
+  @doc """
+  Verify a charter view under a capability profile, or under the full profile
+  with a keyword list of options.
+  """
+  @spec verify(term(), term(), term(), term(), Limits.t(), Profile.t() | keyword()) ::
+          {:ok, ChainFacts.t()} | {:error, Error.t()}
   def verify(revisions, acceptances, descriptors, terminations, limits, options)
       when is_list(options) do
     verify(revisions, acceptances, descriptors, terminations, limits, Profile.full(), options)
@@ -51,6 +53,9 @@ defmodule CharterAgreementProtocol.Chain do
   def verify(revisions, acceptances, descriptors, terminations, limits, profile),
     do: verify(revisions, acceptances, descriptors, terminations, limits, profile, [])
 
+  @doc "Verify a charter view under a capability profile with options."
+  @spec verify(term(), term(), term(), term(), Limits.t(), Profile.t(), keyword()) ::
+          {:ok, ChainFacts.t()} | {:error, Error.t()}
   def verify(
         revisions,
         acceptances,

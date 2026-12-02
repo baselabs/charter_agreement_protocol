@@ -154,6 +154,9 @@ defmodule CharterAgreementProtocol.DescriptorPublicationTest do
 
     assert {:error, ^invalid_party} =
              CAP.verify_descriptor_publication(text, limits, duplicate_party)
+
+    assert {:error, %Error{code: :invalid_profile}} =
+             CAP.verify_descriptor_publication(text, limits, [party_id: party_id], [])
   end
 
   test "publication string allowance applies only to descriptor compacts" do

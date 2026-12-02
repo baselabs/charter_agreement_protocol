@@ -33,17 +33,22 @@ defmodule CharterAgreementProtocol.DescriptorChain do
 
   @doc "Verify one complete descriptor view in any input order."
   @spec verify(term(), Limits.t()) :: {:ok, t()} | {:error, Error.t()}
-  @spec verify(term(), Limits.t(), Profile.t() | keyword()) ::
-          {:ok, t()} | {:error, Error.t()}
-  @spec verify(term(), Limits.t(), Profile.t(), keyword()) ::
-          {:ok, t()} | {:error, Error.t()}
   def verify(compacts, limits), do: verify(compacts, limits, Profile.full(), [])
 
+  @doc """
+  Verify a descriptor view under a capability profile, or under the full
+  profile with a keyword list of options.
+  """
+  @spec verify(term(), Limits.t(), Profile.t() | keyword()) ::
+          {:ok, t()} | {:error, Error.t()}
   def verify(compacts, limits, options) when is_list(options),
     do: verify(compacts, limits, Profile.full(), options)
 
   def verify(compacts, limits, profile), do: verify(compacts, limits, profile, [])
 
+  @doc "Verify a descriptor view under a capability profile with options."
+  @spec verify(term(), Limits.t(), Profile.t(), keyword()) ::
+          {:ok, t()} | {:error, Error.t()}
   def verify(compacts, %Limits{} = limits, profile, options)
       when is_list(compacts) and compacts != [] do
     cond do

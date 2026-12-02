@@ -49,15 +49,23 @@ defmodule CharterAgreementProtocol.DescriptorPublication do
   def encode(_claims, _limits), do: {:error, Error.new(:invalid_type, ["limits"])}
 
   @doc "Verify the named pair and all signatures and links from genesis."
+  @spec verify(term(), Limits.t()) :: {:ok, DescriptorPublicationFacts.t()} | {:error, Error.t()}
+  def verify(bytes, limits), do: verify(bytes, limits, Profile.full(), [])
+
+  @doc """
+  Verify a publication under a capability profile, or under the full profile
+  with a keyword list of options.
+  """
   @spec verify(term(), Limits.t(), Profile.t() | keyword()) ::
           {:ok, DescriptorPublicationFacts.t()} | {:error, Error.t()}
-  @spec verify(term(), Limits.t(), Profile.t(), keyword()) ::
-          {:ok, DescriptorPublicationFacts.t()} | {:error, Error.t()}
-  def verify(bytes, limits, profile, options \\ [])
-
-  def verify(bytes, limits, options, []) when is_list(options),
+  def verify(bytes, limits, options) when is_list(options),
     do: verify(bytes, limits, Profile.full(), options)
 
+  def verify(bytes, limits, profile), do: verify(bytes, limits, profile, [])
+
+  @doc "Verify a publication under a capability profile with options."
+  @spec verify(term(), Limits.t(), Profile.t(), keyword()) ::
+          {:ok, DescriptorPublicationFacts.t()} | {:error, Error.t()}
   def verify(bytes, %Limits{} = limits, profile, options) do
     cond do
       not Limits.valid?(limits) -> {:error, Error.new(:invalid_limits, ["limits"])}

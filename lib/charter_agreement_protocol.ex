@@ -263,12 +263,24 @@ defmodule CharterAgreementProtocol do
   @doc "Verify a publication from genesis through its named current and next descriptors."
   @spec verify_descriptor_publication(term(), Limits.t()) ::
           {:ok, DescriptorPublicationFacts.t()} | {:error, CharterAgreementProtocol.Error.t()}
+  defdelegate verify_descriptor_publication(bytes, limits), to: DescriptorPublication, as: :verify
+
+  @doc """
+  Verify a publication under a capability profile, or under the full profile
+  with a keyword list of options.
+  """
   @spec verify_descriptor_publication(term(), Limits.t(), Profile.t() | keyword()) ::
           {:ok, DescriptorPublicationFacts.t()} | {:error, CharterAgreementProtocol.Error.t()}
+  defdelegate verify_descriptor_publication(bytes, limits, profile),
+    to: DescriptorPublication,
+    as: :verify
+
+  @doc "Verify a publication under a capability profile with options."
   @spec verify_descriptor_publication(term(), Limits.t(), Profile.t(), keyword()) ::
           {:ok, DescriptorPublicationFacts.t()} | {:error, Error.t()}
-  def verify_descriptor_publication(bytes, limits, profile \\ Profile.full(), options \\ []),
-    do: DescriptorPublication.verify(bytes, limits, profile, options)
+  defdelegate verify_descriptor_publication(bytes, limits, profile, options),
+    to: DescriptorPublication,
+    as: :verify
 
   @doc "Hash publication bytes using the publication content domain."
   @spec descriptor_publication_digest(binary()) :: binary()
@@ -304,8 +316,6 @@ defmodule CharterAgreementProtocol do
       {:linear, 1, nil}
   """
   @spec verify_descriptor_chain(term(), Limits.t()) ::
-          {:ok, DescriptorChain.t()} | {:error, CharterAgreementProtocol.Error.t()}
-  @spec verify_descriptor_chain(term(), Limits.t(), Profile.t() | keyword()) ::
           {:ok, DescriptorChain.t()} | {:error, CharterAgreementProtocol.Error.t()}
   defdelegate verify_descriptor_chain(compacts, limits), to: DescriptorChain, as: :verify
 
@@ -1037,8 +1047,6 @@ defmodule CharterAgreementProtocol do
       {:error, %CharterAgreementProtocol.Error{code: :chain_invalid, subject: ["chain"], detail: nil}}
   """
   @spec verify_chain(term(), term(), term(), term(), Limits.t()) ::
-          {:ok, ChainFacts.t()} | {:error, CharterAgreementProtocol.Error.t()}
-  @spec verify_chain(term(), term(), term(), term(), Limits.t(), Profile.t() | keyword()) ::
           {:ok, ChainFacts.t()} | {:error, CharterAgreementProtocol.Error.t()}
   defdelegate verify_chain(revisions, acceptances, descriptors, terminations, limits),
     to: Chain,
