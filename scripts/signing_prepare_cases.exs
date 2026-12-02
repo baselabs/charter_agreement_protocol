@@ -184,11 +184,10 @@ defmodule CharterAgreementProtocol.SigningPrepareCases do
           "descriptor_chain_invalid",
           "chain_invalid"
         ),
-        valid(
+        invalid(
           "signing-bare-revision-receipt",
           Map.put(receipt, "context", %{"revision_text" => hd(ed_set["revisions"])}),
-          "valid",
-          "unnamed"
+          "signing_refused"
         ),
         invalid(
           "signing-chain-receipt-no-candidate",
@@ -566,12 +565,16 @@ defmodule CharterAgreementProtocol.SigningPrepareCases do
     ]
   end
 
-  defp valid(id, input, class \\ "valid", key \\ "matched") do
+  defp valid(id, input, class \\ "valid") do
     [protected, payload] = String.split(message(input), ".")
 
     one(id, class, input, %{
       "status" => "valid",
-      "output" => %{"protected_segment" => protected, "payload_segment" => payload, "key" => key}
+      "output" => %{
+        "protected_segment" => protected,
+        "payload_segment" => payload,
+        "key" => "matched"
+      }
     })
   end
 

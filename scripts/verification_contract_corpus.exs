@@ -156,9 +156,6 @@ defmodule CharterAgreementProtocol.VerificationContractCorpus do
     put_in(row, ["expect", "output"], output)
   end
 
-  def project(%{"id" => "signing-bare-revision-receipt"} = row),
-    do: Map.put(row, "expect", invalid("signing_refused"))
-
   def project(
         %{
           "surface" => "descriptor_chain.verify",

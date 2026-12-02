@@ -1,5 +1,6 @@
 defmodule CharterAgreementProtocol.SigningFixture do
   @moduledoc false
+  alias CharterAgreementProtocol, as: CAP
   alias CharterAgreementProtocol.{
     AcceptanceFixture,
     ArtifactSet,
@@ -7,23 +8,26 @@ defmodule CharterAgreementProtocol.SigningFixture do
     Canonicalization,
     ChainFixture,
     Digest,
+    Limits,
     ReceiptFixture,
     TerminationFixture
   }
 
-  def world(algorithm) do
+  def world(algorithm, revision_overrides \\ %{}) do
     template = ChainFixture.base()
     issuer = descriptor(template.issuer.claims, algorithm, 1, "issuer-key")
     acceptor = descriptor(template.acceptor.claims, algorithm, 2, "acceptor-key")
 
     claims =
-      Map.merge(template.genesis.claims, %{
+      template.genesis.claims
+      |> Map.merge(%{
         "protocol_revision" => 2,
         "parties" => [
           %{"party_descriptor_digest" => issuer.digest, "role" => "issuer"},
           %{"party_descriptor_digest" => acceptor.digest, "role" => "acceptor"}
         ]
       })
+      |> Map.merge(revision_overrides)
 
     bytes = canonical(claims)
     digest = content(:charter_revision_content, bytes)
@@ -52,6 +56,16 @@ defmodule CharterAgreementProtocol.SigningFixture do
         receipt: ReceiptFixture.claims(revision) |> mint_revision(algorithm)
       }
     }
+  end
+
+  def chain(%{set: set}) do
+    CAP.verify_chain(
+      set.revisions,
+      set.acceptances,
+      set.descriptors,
+      set.terminations,
+      Limits.default()
+    )
   end
 
   def input(world, kind),

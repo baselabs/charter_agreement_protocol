@@ -13,7 +13,6 @@ defmodule CharterAgreementProtocol.SigningInputTest do
     DescriptorFixture,
     Error,
     Limits,
-    Receipt,
     ReceiptFixture,
     SigningInput,
     TerminationFixture,
@@ -316,17 +315,18 @@ defmodule CharterAgreementProtocol.SigningInputTest do
              CharterAgreementProtocol.termination_signing_input(%{}, :not_a_set)
   end
 
-  test "artifact signing decoders remain total at their package-internal boundary" do
+  test "artifact decoders return typed errors for malformed signing inputs" do
     limits = Limits.default()
     invalid_limits = %{limits | max_bytes: -1}
 
-    for module <- [Acceptance, Receipt, TerminationNotice] do
-      assert {:error, %Error{code: :invalid_type}} = module.decode_for_signing(:bad, limits)
-
-      assert {:error, %Error{code: :invalid_limits}} =
-               module.decode_for_signing(:bad, invalid_limits)
-
-      assert {:error, %Error{code: :invalid_type}} = module.decode_for_signing(:bad, :bad)
+    for decode <- [
+          &Acceptance.decode_for_signing/2,
+          &CharterAgreementProtocol.decode_receipt/2,
+          &TerminationNotice.decode_for_signing/2
+        ] do
+      assert {:error, %Error{code: :invalid_type}} = decode.(:bad, limits)
+      assert {:error, %Error{code: :invalid_limits}} = decode.(:bad, invalid_limits)
+      assert {:error, %Error{code: :invalid_type}} = decode.(:bad, :bad)
     end
   end
 
@@ -718,17 +718,64 @@ defmodule CharterAgreementProtocol.SigningInputTest do
            ["ML-DSA-44", "ML-DSA-65", "ML-DSA-87"],
            &CharterAgreementProtocol.Capability.declared?/1
          ) and "requires declared ML-DSA-44, ML-DSA-65 and ML-DSA-87"
-  test "the producer mints the ML-DSA-65 emission pair and refuses the others" do
-    {ml_public, ml_private} = :crypto.generate_key(:mldsa65, [])
+  test "the producer mints eligible ML-DSA names and refuses verify-only keys" do
+    for {algorithm, key_algorithm, signature_bytes} <- [
+          {"ML-DSA-65", :mldsa65, 3309},
+          {"ML-DSA-87", :mldsa87, 4627}
+        ] do
+      assert_ml_dsa_emission(algorithm, key_algorithm, signature_bytes)
+    end
 
-    claims = %{
+    {public, _private} = :crypto.generate_key(:mldsa44, [])
+
+    assert {:error, %Error{code: :signing_input_invalid}} =
+             CharterAgreementProtocol.descriptor_signing_input(%{
+               "kid" => "pq-key",
+               "claims" => pq_descriptor_claims("ML-DSA-44", public),
+               "algorithm" => "ML-DSA-44"
+             })
+  end
+
+  defp assert_ml_dsa_emission(algorithm, key_algorithm, signature_bytes) do
+    {public, private} = :crypto.generate_key(key_algorithm, [])
+    claims = pq_descriptor_claims(algorithm, public)
+
+    assert {:ok, input} =
+             CharterAgreementProtocol.descriptor_signing_input(%{
+               "kid" => "pq-key",
+               "claims" => claims,
+               "algorithm" => algorithm
+             })
+
+    assert input.alg == algorithm
+    assert {:ok, protected} = Base64Url.decode(input.protected_segment)
+    assert protected == ~s({"alg":"#{algorithm}","kid":"pq-key","typ":"cap+party"})
+
+    signature = :crypto.sign(key_algorithm, :none, input.message, {:expandedkey, private})
+    assert byte_size(signature) == signature_bytes
+    assert {:ok, compact} = CharterAgreementProtocol.assemble_compact(input, signature)
+    assert {:ok, decoded} =
+             CharterAgreementProtocol.decode_party_descriptor(compact, Limits.default())
+
+    assert decoded.protocol_revision == 3
+
+    assert {:error, %Error{code: :signing_input_invalid}} =
+             CharterAgreementProtocol.descriptor_signing_input(%{
+               "kid" => "pq-key",
+               "claims" => Map.put(claims, "protocol_revision", 2),
+               "algorithm" => algorithm
+             })
+  end
+
+  defp pq_descriptor_claims(algorithm, public) do
+    %{
       "protocol_revision" => 3,
       "descriptor_number" => 1,
       "verification_keys" => [
         %{
           "key_id" => "pq-key",
-          "algorithm" => "ML-DSA-65",
-          "public_key" => Base64Url.encode(ml_public),
+          "algorithm" => algorithm,
+          "public_key" => Base64Url.encode(public),
           "status" => "active"
         }
       ],
@@ -736,49 +783,9 @@ defmodule CharterAgreementProtocol.SigningInputTest do
       "extensions" => %{"critical" => %{}, "optional" => %{}},
       "effective_from" => "2026-08-25T10:00:00Z"
     }
+  end
 
-    assert {:ok, input} =
-             CharterAgreementProtocol.descriptor_signing_input(%{
-               "kid" => "pq-key",
-               "claims" => claims,
-               "algorithm" => "ML-DSA-65"
-             })
-
-    assert input.alg == "ML-DSA-65"
-
-    {:ok, protected} = Base64Url.decode(input.protected_segment)
-    assert protected == "{\"alg\":\"ML-DSA-65\",\"kid\":\"pq-key\",\"typ\":\"cap+party\"}"
-
-    # crypto 5.7 (OTP 28.1, the declared floor) accepts the mldsa private
-    # key only in its documented tuple form; later cryptos also accept the
-    # raw binary.
-    signature = :crypto.sign(:mldsa65, :none, input.message, {:expandedkey, ml_private})
-    assert byte_size(signature) == 3309
-
-    assert {:ok, compact} = CharterAgreementProtocol.assemble_compact(input, signature)
-
-    assert {:ok, decoded} =
-             CharterAgreementProtocol.decode_party_descriptor(compact, Limits.default())
-
-    assert decoded.protocol_revision == 3
-
-    # wrong emission revision for the selected algorithm
-    assert {:error, %Error{code: :signing_input_invalid}} =
-             CharterAgreementProtocol.descriptor_signing_input(%{
-               "kid" => "pq-key",
-               "claims" => Map.put(claims, "protocol_revision", 2),
-               "algorithm" => "ML-DSA-65"
-             })
-
-    # a non-emission registry name is never mintable
-    assert {:error, %Error{code: :signing_input_invalid}} =
-             CharterAgreementProtocol.descriptor_signing_input(%{
-               "kid" => "pq-key",
-               "claims" => claims,
-               "algorithm" => "ML-DSA-87"
-             })
-
-    # classical emission still defaults
+  test "the producer defaults to Ed25519" do
     {public, private} = :crypto.generate_key(:eddsa, :ed25519, :binary.copy(<<1>>, 32))
 
     classical = %{

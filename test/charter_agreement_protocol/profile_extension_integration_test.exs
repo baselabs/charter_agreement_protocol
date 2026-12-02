@@ -7,7 +7,6 @@ defmodule CharterAgreementProtocol.ProfileExtensionIntegrationTest do
     DescriptorFixture,
     Error,
     Limits,
-    Receipt,
     ReceiptFixture
   }
 
@@ -127,7 +126,7 @@ defmodule CharterAgreementProtocol.ProfileExtensionIntegrationTest do
     refute inspect(facts) =~ "computed_amount_minor"
     refute inspect(facts) =~ "opaque"
 
-    assert {:ok, decoded} = Receipt.decode_for_signing(compact, limits)
+    assert {:ok, decoded} = CharterAgreementProtocol.decode_receipt(compact, limits)
     assert {:object, regions} = decoded.extensions
     assert {"optional", {:object, retained}} = List.keyfind(regions, "optional", 0)
     assert Enum.map(retained, &elem(&1, 0)) == [@price_observation, unknown]

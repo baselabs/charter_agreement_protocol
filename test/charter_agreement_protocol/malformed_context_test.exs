@@ -215,7 +215,6 @@ defmodule CharterAgreementProtocol.MalformedContextTest do
 
     for {value, kind, input} <- [
           {context.chain, :receipt, receipt_input},
-          {context.revision, :receipt, receipt_input},
           {hd(context.descriptors.descriptors), :party_descriptor, descriptor_input}
         ],
         field <- Map.keys(Map.from_struct(value)) do
@@ -244,22 +243,26 @@ defmodule CharterAgreementProtocol.MalformedContextTest do
           )
     end
 
-    for field <- Map.keys(Map.from_struct(context.revision)) do
+    [revision_facts] = context.chain.revision_facts
+
+    for field <- Map.keys(Map.from_struct(context.revision)),
+        malformed <- [
+          Map.put(context.revision, field, fn -> :malformed end),
+          Map.delete(context.revision, field)
+        ] do
       assert {:error, %Error{code: :invalid_type}} =
-               CAP.verify_acceptance(
-                 compact,
-                 Map.delete(context.revision, field),
-                 context.descriptors,
-                 limits
-               )
+               CAP.verify_acceptance(compact, malformed, context.descriptors, limits)
 
       assert {:error, %Error{code: :invalid_type}} =
-               CAP.verify_termination(
-                 compact,
-                 Map.delete(context.revision, field),
-                 context.descriptors,
-                 limits
-               )
+               CAP.verify_termination(compact, malformed, context.descriptors, limits)
+
+      chain = %{context.chain | revision_facts: [%{revision_facts | revision: malformed}]}
+
+      assert {:error, %Error{code: :invalid_type}} =
+               CAP.verify_receipt(context.receipt, chain, limits)
+
+      assert {:error, %Error{code: :invalid_type}} =
+               CAP.prepare_signing(:receipt, receipt_input, chain, limits, profile)
     end
 
     [chain | rest] = context.chain.descriptor_chains

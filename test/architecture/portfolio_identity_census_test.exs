@@ -15,9 +15,11 @@ defmodule CharterAgreementProtocol.Architecture.PortfolioIdentityCensusTest do
              MapSet.new(~w(
                charter-agreement-protocol/acceptance-content
                charter-agreement-protocol/charter-revision-content
+               charter-agreement-protocol/compact-envelope
                charter-agreement-protocol/conformance-report
                charter-agreement-protocol/corpus-index
                charter-agreement-protocol/descriptor-next-keys
+               charter-agreement-protocol/descriptor-possession
                charter-agreement-protocol/descriptor-publication-content
                charter-agreement-protocol/signer-key
                charter-agreement-protocol/extension-registry

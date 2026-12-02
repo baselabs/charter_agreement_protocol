@@ -10,23 +10,13 @@ defmodule CharterAgreementProtocol.SigningRoundTripTest do
       if Capability.kat_verifies?(algorithm) do
         world = SigningFixture.world(algorithm)
 
-        {:ok, chain} =
-          CAP.verify_chain(
-            world.set.revisions,
-            world.set.acceptances,
-            world.set.descriptors,
-            [],
-            Limits.default()
-          )
-
-        {:ok, revision} = CAP.decode_charter_revision(world.revision.bytes, Limits.default())
+        {:ok, chain} = SigningFixture.chain(world)
 
         for {kind, context} <- [
               party_descriptor: nil,
               acceptance: world.set,
               termination: world.set,
-              receipt: chain,
-              receipt: revision
+              receipt: chain
             ] do
           assert {:ok, plan} =
                    CAP.prepare_signing(
@@ -83,7 +73,7 @@ defmodule CharterAgreementProtocol.SigningRoundTripTest do
 
   test "raised limits cover building and finishing a compact larger than defaults" do
     world = SigningFixture.world("Ed25519")
-    {:ok, revision} = CAP.decode_charter_revision(world.revision.bytes, Limits.default())
+    {:ok, chain} = SigningFixture.chain(world)
 
     input =
       SigningFixture.input(world, :receipt)
@@ -96,7 +86,7 @@ defmodule CharterAgreementProtocol.SigningRoundTripTest do
     assert {:error, %Error{code: :signing_input_invalid}} =
              CAP.receipt_signing_input(Map.delete(input, "public_key"))
 
-    assert {:ok, plan} = CAP.prepare_signing(:receipt, input, revision, limits, Profile.full())
+    assert {:ok, plan} = CAP.prepare_signing(:receipt, input, chain, limits, Profile.full())
     signature = SigningFixture.sign(plan.signing_input.message, world.issuer)
 
     assert {:error, %Error{code: :signing_input_invalid}} =
@@ -111,10 +101,10 @@ defmodule CharterAgreementProtocol.SigningRoundTripTest do
       |> put_in(["claims", "extensions", "optional", "com.example/deep"], deep)
 
     assert {:error, %Error{code: :signing_input_invalid}} =
-             CAP.prepare_signing(:receipt, input, revision, Limits.default(), Profile.full())
+             CAP.prepare_signing(:receipt, input, chain, Limits.default(), Profile.full())
 
     {:ok, limits} = Limits.new(max_depth: 128)
-    assert {:ok, plan} = CAP.prepare_signing(:receipt, input, revision, limits, Profile.full())
+    assert {:ok, plan} = CAP.prepare_signing(:receipt, input, chain, limits, Profile.full())
 
     assert {:ok, _} =
              CAP.finish_signing(

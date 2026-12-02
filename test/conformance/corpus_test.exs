@@ -199,14 +199,15 @@ defmodule CharterAgreementProtocol.Conformance.CorpusTest do
            end)
 
     counts = Enum.frequencies_by(cases, & &1["surface"])
-    assert counts["party_descriptor.verify"] + counts["descriptor_chain.verify"] == 143
-    assert counts["descriptor_publication.verify"] == 26
+    assert counts["party_descriptor.verify"] + counts["descriptor_chain.verify"] == 147
+    assert counts["descriptor_publication.verify"] == 29
     assert counts["charter_revision.decode"] == 65
     assert counts["acceptance.verify"] + counts["acceptance.equivocation"] == 75
     assert counts["termination.verify"] == 52
-    assert counts["chain.verify"] + counts["governing_revision"] == 161
+    assert counts["chain.verify"] + counts["governing_revision"] == 163
     assert counts["chain.verify_profile"] == 26
-    assert counts["receipt.verify"] == 77
+    assert counts["receipt.verify"] == 78
+    assert counts["receipt.decode"] == 2
     assert counts["receipt.inspect"] == 44
     assert counts["signing.prepare"] == 147
   end
@@ -1119,7 +1120,7 @@ defmodule CharterAgreementProtocol.Conformance.CorpusTest do
           )
         end
 
-      assert projected_receipt_result(actual) == one["expect"]
+      assert projected_receipt_result(actual, input) == one["expect"], one["id"]
     end)
   end
 
@@ -1226,7 +1227,7 @@ defmodule CharterAgreementProtocol.Conformance.CorpusTest do
     end
   end
 
-  defp projected_receipt_result({:ok, facts}) do
+  defp projected_receipt_result({:ok, facts}, input) do
     output = %{
       "receipt_digest" => facts.receipt_digest,
       "revision_number" => facts.revision_number,
@@ -1240,10 +1241,15 @@ defmodule CharterAgreementProtocol.Conformance.CorpusTest do
       "optional_extensions_retained" => facts.optional_extensions_retained
     }
 
+    output =
+      if Map.has_key?(input, "observed_at"),
+        do: Map.put(output, "issuer_time_ordering", Atom.to_string(facts.issuer_time_ordering)),
+        else: output
+
     %{"status" => "valid", "output" => Map.merge(output, projected_scope(facts))}
   end
 
-  defp projected_receipt_result({:error, %Error{code: code}}),
+  defp projected_receipt_result({:error, %Error{code: code}}, _input),
     do: %{"status" => "invalid", "error_code" => Atom.to_string(code)}
 
   defp projected_scope(%{scope_status: status}) when status in [:not_required, :not_verified],

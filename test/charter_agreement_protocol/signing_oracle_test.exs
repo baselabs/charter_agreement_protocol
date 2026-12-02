@@ -8,6 +8,7 @@ defmodule CharterAgreementProtocol.SigningOracleTest do
     Base64Url,
     Capability.Profile,
     Chain,
+    ChainFacts,
     CharterRevision,
     Error,
     Limits,
@@ -51,9 +52,11 @@ defmodule CharterAgreementProtocol.SigningOracleTest do
           input = %{"kid" => header["kid"], "claims" => claims, "algorithm" => alg}
 
           source_alg = header["alg"]
+          signed = verify(kind, source["compact"], context, profile)
+          refusal = signing_refusal(kind, context, claims, signed)
 
           if source_alg in Map.keys(Algorithm.emissions()) and source_alg == alg and
-               match?({:ok, _}, verify(kind, source["compact"], context, profile)) do
+               match?({:ok, _}, signed) do
             [protected, payload, encoded_signature] = String.split(source["compact"], ".")
             {:ok, signature} = Base64Url.decode(encoded_signature)
 
@@ -61,14 +64,16 @@ defmodule CharterAgreementProtocol.SigningOracleTest do
                 algorithm == alg,
                 kid == input["kid"],
                 Signature.verify(protected <> "." <> payload, signature, public, alg) == :ok do
-              assert {:ok, _plan} =
-                       CAP.prepare_signing(
-                         kind,
-                         snapshot(input, public),
-                         context,
-                         Limits.default(),
-                         profile
-                       )
+              prepared =
+                CAP.prepare_signing(
+                  kind,
+                  snapshot(input, public),
+                  context,
+                  Limits.default(),
+                  profile
+                )
+
+              assert_prepared(prepared, true, refusal)
             end
           end
 
@@ -112,16 +117,42 @@ defmodule CharterAgreementProtocol.SigningOracleTest do
                     assert {:error, %Error{code: ^code}} = prepared
 
                   _signature_step ->
-                    if Enum.any?(eligible, &(elem(&1, 0) == public)),
-                      do: assert(match?({:ok, %{key: :matched}}, prepared)),
-                      else:
-                        assert(match?({:error, %Error{code: :signing_key_mismatch}}, prepared))
+                    matches? = Enum.any?(eligible, &(elem(&1, 0) == public))
+                    assert_prepared(prepared, matches?, refusal)
                 end
               end
           end
         end
       end
     end
+  end
+
+  defp signing_refusal(:receipt, %ChainFacts{} = context, claims, signed) do
+    cond do
+      claims["revision_digest"] not in context.accepted_revision_digests -> :context
+      match?({:ok, %{scope_status: :outside}}, signed) -> :scope
+      true -> nil
+    end
+  end
+
+  defp signing_refusal(_kind, _context, _claims, _signed), do: nil
+
+  defp assert_prepared(result, _matches?, :context) do
+    assert {:error, %Error{code: :signing_refused, subject: ["signing_input", "context"]}} =
+             result
+  end
+
+  defp assert_prepared(result, false, _refusal) do
+    assert {:error, %Error{code: :signing_key_mismatch}} = result
+  end
+
+  defp assert_prepared(result, true, :scope) do
+    assert {:error, %Error{code: :signing_refused, subject: ["signing_input", "scope"]}} =
+             result
+  end
+
+  defp assert_prepared(result, true, nil) do
+    assert {:ok, %{key: :matched}} = result
   end
 
   defp snapshot(input, public), do: Map.put(input, "public_key", public)

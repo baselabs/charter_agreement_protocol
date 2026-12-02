@@ -6,7 +6,6 @@ defmodule CharterAgreementProtocol.SigningSetOracleTest do
     Base64Url,
     Capability.Profile,
     Chain,
-    CharterRevision,
     Error,
     Limits,
     SigningFixture,
@@ -151,65 +150,51 @@ defmodule CharterAgreementProtocol.SigningSetOracleTest do
              CAP.finish_signing(%{plan | verify_with: nil}, signature)
   end
 
-  test "revision context keeps floating extension values typed" do
-    input = case_input("signing-bare-revision-receipt")
+  test "receipt preparation accepts a retained revision with a floating extension" do
+    {chain, input} = receipt_context(%{"value" => 1.5, "enabled" => true})
+    limits = Limits.default()
+    profile = Profile.full()
 
-    plain =
-      JSON.decode!(input["context"]["revision_text"])
-      |> put_in(["extensions", "optional", "com.example/number"], %{
-        "value" => 1.5,
-        "enabled" => true
-      })
+    assert {:ok, %{key: :matched}} = CAP.prepare_signing(:receipt, input, chain, limits, profile)
 
-    {:ok, revision} =
-      CAP.decode_charter_revision(
-        SigningFixture.canonical(plain),
-        Limits.default()
-      )
+    mismatched = put_in(input, ["claims", "revision_number"], 2)
 
     assert {:error, %Error{code: :receipt_claims_mismatch}} =
-             CAP.prepare_signing(
-               :receipt,
-               value(input),
-               revision,
-               Limits.default(),
-               Profile.full()
-             )
+             CAP.prepare_signing(:receipt, mismatched, chain, limits, profile)
   end
 
   test "tuple fields keep their types at the corresponding positions" do
-    input = case_input("signing-bare-revision-receipt")
+    {chain, input} = receipt_context(%{"enabled" => true})
+    limits = Limits.default()
+    profile = Profile.full()
 
-    plain =
-      JSON.decode!(input["context"]["revision_text"])
-      |> put_in(["extensions", "optional", "com.example/types"], %{"enabled" => true})
+    assert {:ok, _plan} = CAP.prepare_signing(:receipt, input, chain, limits, profile)
 
-    {:ok, revision} =
-      CAP.decode_charter_revision(SigningFixture.canonical(plain), Limits.default())
+    [revision_facts] = chain.revision_facts
 
-    digest = CharterRevision.digest(revision)
+    malformed_extensions =
+      {:object,
+       [
+         {"critical", {:object, []}},
+         {"optional",
+          {:object, [{"com.example/types", {:object, [{"enabled", {:boolean, :bad}}]}}]}}
+       ]}
 
-    value =
-      value(input)
-      |> put_in(["claims", "charter_id"], digest)
-      |> put_in(["claims", "revision_digest"], digest)
-
-    assert {:ok, _plan} =
-             CAP.prepare_signing(:receipt, value, revision, Limits.default(), Profile.full())
-
-    malformed = %{
-      revision
-      | extensions:
-          {:object,
-           [
-             {"critical", {:object, []}},
-             {"optional",
-              {:object, [{"com.example/types", {:object, [{"enabled", {:boolean, :bad}}]}}]}}
-           ]}
-    }
+    malformed = put_in(revision_facts.revision.extensions, malformed_extensions)
+    malformed_chain = %{chain | revision_facts: [malformed]}
 
     assert {:error, %Error{code: :invalid_type}} =
-             CAP.prepare_signing(:receipt, value, malformed, Limits.default(), Profile.full())
+             CAP.prepare_signing(:receipt, input, malformed_chain, limits, profile)
+  end
+
+  defp receipt_context(extension) do
+    world =
+      SigningFixture.world("Ed25519", %{
+        "extensions" => %{"critical" => %{}, "optional" => %{"com.example/types" => extension}}
+      })
+
+    {:ok, chain} = SigningFixture.chain(world)
+    {chain, SigningFixture.input(world, :receipt)}
   end
 
   defp value(input),
