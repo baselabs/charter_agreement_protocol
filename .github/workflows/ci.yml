@@ -229,6 +229,17 @@ jobs:
             .release-archive.sha256
           retention-days: 7
 
+      # The coverage gate requires 100 percent and nothing compiles outside CI,
+      # so a failing gate keeps the per-line HTML report for the fix.
+      - name: Keep the coverage report
+        if: ${{ failure() && matrix.name == 'pinned' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage-report
+          path: cover
+          if-no-files-found: ignore
+          retention-days: 7
+
   # The capability-limited lane: the honest-failure evidence for substrates
   # that cannot verify ML-DSA. Ubuntu 24.04 ships OpenSSL 3.0.x, where the
   # ML-DSA rows report unverifiable and verification fails with the named
