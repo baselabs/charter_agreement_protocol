@@ -62,15 +62,16 @@ and the
 ## Running the checks
 
 `mix gate` runs before any compilation of CAP. It checks formatting, the
-Hex file declaration, locked dependencies and unused locks, dependency
-advisories and currency, source lint, the toolchain reader, workflow syntax
-and Git history for secrets. The GitHub-hosted gate uses the pinned tools
-and a full-history checkout.
+Hex file declaration, locked dependencies, unused locks, Hex advisories,
+dependency currency, the toolchain reader, workflow syntax and Git history
+for secrets. The GitHub-hosted gate uses the pinned tools and a full-history
+checkout.
 
 `mix ci test/path/to/example_test.exs` runs the same gate, prepares the
-proof build and runs the selected ExUnit files or directories. For edits
-that change a separate proof, add its task using Mix's `do` syntax, such
-as `MIX_ENV=test mix do ci test/conformance + conformance.verify`. The covering
+proof build, runs MixAudit and Credo with the compiled tools, and runs the
+selected ExUnit files or directories. For edits that change a separate proof,
+add its task using Mix's `do` syntax, such as
+`MIX_ENV=test mix do ci test/conformance + conformance.verify`. The covering
 command describes the checks for qualification on GitHub-hosted runners.
 
 `mix quality` runs the complete Mix proof battery for one runtime.

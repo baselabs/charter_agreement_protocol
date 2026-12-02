@@ -5,10 +5,14 @@ defmodule CharterAgreementProtocol.PackageGate do
   @forbidden_prefixes ["scripts/", "test/", "verifier/"]
 
   def run do
-    verify_project!()
-    files = declared_files!()
-    verify_package_inputs!(files)
-    verify_hex_files!(files)
+    Mix.start()
+
+    Mix.Project.in_project(:charter_agreement_protocol, @root, fn _project ->
+      verify_project!()
+      files = declared_files!()
+      verify_package_inputs!(files)
+      verify_hex_files!(files)
+    end)
   end
 
   defp declared_files! do
@@ -29,11 +33,19 @@ defmodule CharterAgreementProtocol.PackageGate do
   end
 
   defp verify_hex_files!(expected) do
+    # Refuse a missing Hex archive before Mix can try compiling to find the task.
+    Mix.Task.get!("hex.build")
     id = Base.url_encode64(:crypto.strong_rand_bytes(16), padding: false)
     output = Path.join(System.tmp_dir!(), "cap-hex-files-#{id}")
 
     try do
-      Mix.Task.run("hex.build", ["--unpack", "--output", output])
+      {details, status} =
+        System.cmd("mix", ["hex.build", "--unpack", "--output", output],
+          cd: @root,
+          stderr_to_stdout: true
+        )
+
+      if status != 0, do: raise("Hex package unpack failed\n#{details}")
 
       actual =
         output
@@ -109,3 +121,5 @@ defmodule CharterAgreementProtocol.PackageGate do
     end
   end
 end
+
+CharterAgreementProtocol.PackageGate.run()

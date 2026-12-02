@@ -284,17 +284,20 @@ defmodule CharterAgreementProtocol.MixProject do
 
   defp aliases do
     [
-      ci: ["gate", "proof.setup", "test --seed 42"],
+      ci: ["gate", "proof.setup", "tooling.check", "test --seed 42"],
       gate: ["edit.check", "toolchain.check", "workflow.check", "history.check"],
       "edit.check": [
-        "format --check-formatted",
+        "format --check-formatted --no-compile",
         "package.check",
-        "deps.get --check-locked",
-        "audit",
-        "currency.check",
-        "credo --strict"
+        "deps.check",
+        "currency.check"
       ],
-      audit: ["hex.audit", "deps.unlock --check-unused", "deps.audit"],
+      "deps.check": [
+        "deps.get --check-locked",
+        "deps.unlock --check-unused",
+        "cmd mix hex.audit"
+      ],
+      audit: ["deps.check", "deps.audit"],
       "conformance.verify": "run --no-start scripts/check_conformance.exs",
       "historical.check": "run --no-start scripts/check_historical_differential.exs",
       "historical.reverse": "run --no-start scripts/check_reverse_differential.exs",
@@ -302,8 +305,7 @@ defmodule CharterAgreementProtocol.MixProject do
       "verifier.source": "run --no-start scripts/materialize_verifier_source.exs",
       "verifier.agreement": "run --no-start scripts/check_verifier_agreement.exs",
       "differential.check": "run --no-start scripts/check_differential.exs",
-      "package.check":
-        "cmd mix run --no-compile --no-deps-check --no-start -r scripts/package_gate.exs -e CharterAgreementProtocol.PackageGate.run()",
+      "package.check": "cmd elixir scripts/package_gate.exs",
       "release.candidate": ["package.check", "release.archive"],
       "release.archive": "run --no-start scripts/check_release_candidate.exs",
       "currency.check": "cmd elixir scripts/check_currency.exs",
@@ -313,6 +315,7 @@ defmodule CharterAgreementProtocol.MixProject do
       "history.check":
         "cmd go run github.com/zricethezav/gitleaks/v8@83d9cd684c87d95d656c1458ef04895a7f1cbd8e git --config .gitleaks.toml --redact --no-banner",
       "proof.setup": ["compile --warnings-as-errors", "verifier.source"],
+      "tooling.check": ["deps.audit", "credo --strict"],
       "proof.check": [
         "conformance.verify",
         "historical.check",
@@ -326,6 +329,7 @@ defmodule CharterAgreementProtocol.MixProject do
       quality: [
         "edit.check",
         "proof.setup",
+        "tooling.check",
         "test --cover --seed 42",
         "proof.check",
         "conformance.mutations"

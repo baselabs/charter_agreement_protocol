@@ -128,27 +128,35 @@ defmodule CharterAgreementProtocol.Architecture.ReleaseGateTest do
     aliases = Mix.Project.config()[:aliases]
 
     assert aliases[:gate] == ["edit.check", "toolchain.check", "workflow.check", "history.check"]
-    assert aliases[:ci] == ["gate", "proof.setup", "test --seed 42"]
+    assert aliases[:ci] == ["gate", "proof.setup", "tooling.check", "test --seed 42"]
 
     assert aliases[:quality] == [
              "edit.check",
              "proof.setup",
+             "tooling.check",
              "test --cover --seed 42",
              "proof.check",
              "conformance.mutations"
            ]
 
     assert aliases[:"edit.check"] == [
-             "format --check-formatted",
+             "format --check-formatted --no-compile",
              "package.check",
-             "deps.get --check-locked",
-             "audit",
-             "currency.check",
-             "credo --strict"
+             "deps.check",
+             "currency.check"
            ]
 
-    assert aliases[:audit] == ["hex.audit", "deps.unlock --check-unused", "deps.audit"]
+    assert aliases[:"package.check"] == "cmd elixir scripts/package_gate.exs"
+
+    assert aliases[:"deps.check"] == [
+             "deps.get --check-locked",
+             "deps.unlock --check-unused",
+             "cmd mix hex.audit"
+           ]
+
+    assert aliases[:audit] == ["deps.check", "deps.audit"]
     assert aliases[:"proof.setup"] == ["compile --warnings-as-errors", "verifier.source"]
+    assert aliases[:"tooling.check"] == ["deps.audit", "credo --strict"]
 
     assert aliases[:"proof.check"] == [
              "conformance.verify",
