@@ -3,7 +3,7 @@
 CAP verifies signed, byte-exact evidence and never authorizes anything.
 This document is the normative threat model for the core specification
 (`core.md`); the repository's implementation-facing security boundary is
-documented in `../docs/guides/security-model.md`.
+documented in `../documentation/topics/verification/security-model.md`.
 
 ## Asset and adversary model
 

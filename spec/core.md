@@ -4,7 +4,7 @@ Status: initial candidate. This document is the normative specification of the
 Charter Agreement Protocol (CAP). The generated requirements matrix
 (`requirements.md`) binds every requirement identifier cited here to its
 certified evidence; the wire grammar schemas (`schemas/`) are the single
-normative machine grammar; the guides under `../docs/guides/` explain how to
+normative machine grammar; the guides under `../documentation/` explain how to
 use and implement it.
 
 ## 1. Conformance language and requirement identifiers
@@ -19,8 +19,9 @@ Uppercase normative keywords appear only on statements whose rejection
 behavior carries certified corpus evidence; decode-layer rules whose
 enforcement is codec-side and unit-proven are stated declaratively
 without the keywords. Verdict-changing corrections to a published
-revision follow the errata policy at `../docs/errata.md`: they name the
-affected requirement identifiers and re-certify their evidence.
+revision follow the errata policy at
+`../documentation/reference/compatibility.md`: they name the affected
+requirement identifiers and re-certify their evidence.
 
 CAP reports evidence; it does not adjudicate, authorize, or decide legal
 validity. No statement in this specification grants authority to any party

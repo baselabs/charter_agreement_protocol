@@ -8,6 +8,12 @@ changelog (`../CHANGELOG.md`): a package release ships a specification
 revision, but a specification revision does not require a package
 release.
 
+## 2026-12-02 — guide locations
+
+Editorial. Pointers to the implementation guides, the errata policy and
+the ML-DSA design record name their current locations. No requirement,
+schema or verdict changes.
+
 ## 2026-12-01 — conformance case file layout
 
 Generated conformance files place one canonical case on each line. Readers

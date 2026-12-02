@@ -34,7 +34,7 @@ of that registration, and the `ctx` parameter is the empty string). The
 registry rows carry those identifiers and exact byte bounds; the
 descriptor key grammar's `algorithm` enumeration is widened to the four
 key algorithms, gated on the descriptor's revision
-(docs/adr/ml-dsa-admission.md); the compact-JWS envelope, digest
+(docs/adr/0004-ml-dsa-admission.md); the compact-JWS envelope, digest
 domains, and canonicalization are unchanged.
 
 **Post-quantum hybrid note.** Hybrid PQ/T composite signatures for
