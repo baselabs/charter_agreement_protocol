@@ -123,7 +123,7 @@ defmodule CharterAgreementProtocol.MixProject do
       formatters: ["html", "markdown"],
       main: "readme",
       redirects: %{"errata" => "compatibility#verification-errata"},
-      source_ref: "v#{@version}",
+      source_ref: "baselabs_charter_agreement_protocol-v#{@version}",
       source_url: @source_url,
       extras: [
         {"README.md", title: "Home"},

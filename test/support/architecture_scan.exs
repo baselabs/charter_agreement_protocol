@@ -4,7 +4,8 @@ defmodule CharterAgreementProtocol.ArchitectureScan do
   @source_roots ["lib", "test"]
   @path_roots ["lib", "priv", "spec", "test", "docs", "scripts", "config"]
   @non_version_hump_stems ["Base", "Ed", "IPV", "IPv", "Ipv", "RFC", "Sha"]
-  @package_source_identity {"mix.exs", :package_source_ref, ~S(source_ref: "v#{@version}")}
+  @package_source_ref ~S(source_ref: "baselabs_charter_agreement_protocol-v#{@version}")
+  @package_source_identity {"mix.exs", :package_source_ref, @package_source_ref}
   @stance_terms [
     "non-authorizing",
     "never authorizes",
@@ -145,8 +146,10 @@ defmodule CharterAgreementProtocol.ArchitectureScan do
   def package_source_ref_observations do
     "mix.exs"
     |> File.read!()
-    |> then(&Regex.scan(~r/source_ref:\s*"v(?:#\{@version\}|\d+)"/, &1))
-    |> Enum.map(fn [name] -> %{path: "mix.exs", kind: :package_source_ref, name: name} end)
+    |> then(&Regex.scan(~r/^[ \t]*(source_ref:[ \t]*[^,\r\n]+)/m, &1))
+    |> Enum.map(fn [_match, name] ->
+      %{path: "mix.exs", kind: :package_source_ref, name: name}
+    end)
   end
 
   def version_token?(string) when is_binary(string) do
@@ -238,8 +241,7 @@ defmodule CharterAgreementProtocol.ArchitectureScan do
 
   defp add_facts_finding(finding, _node, acc, _allow_floor_union?), do: [finding | acc]
 
-  defp package_source_ref?(name),
-    do: Regex.match?(~r/\bsource_ref\b.*\bv(?:#\{@version\}|\d)/i, name)
+  defp package_source_ref?(name), do: Regex.match?(~r/\bsource_ref\s*:/, name)
 
   defp version_hump_digit?(string) do
     ~r/[A-Z]+[a-z]*\d+/

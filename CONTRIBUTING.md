@@ -207,9 +207,8 @@ one fails `mix test`.
   literals, never rejected input (`error_vocabulary_test.exs`).
 - **No version tokens in identifiers.** No `V2Decoder`, `priv/v1/`,
   `decode_v2`, or similar in any path, module, function, atom, struct key or
-  test name. The Hex version and its `source_ref` tag are the only
-  version-bearing identities (`identifier_naming_test.exs`; see the
-  [versioning design record](docs/adr/0001-no-versioning-rule.md)).
+  test name. The [versioning design record](docs/adr/0001-no-versioning-rule.md)
+  defines the package source identity that `identifier_naming_test.exs` checks.
 - **Every normative statement has a requirement ID.** Each sentence in
   `spec/core.md` with an uppercase keyword (MUST, SHOULD, MAY and the rest)
   carries a `CAP-...` identifier bound in the requirement map
@@ -399,8 +398,9 @@ the maintainers' release process with the repository, full commit, version,
 what goes out, and the green `qualified` run. This completes release preparation.
 
 `mix release.candidate` builds and inspects the archive and prints its content
-pin and archive digest. The docs' `source_ref` is `v<version>`; source links
-resolve when the published commit is tagged after registry readback.
+pin and archive digest. The docs' `source_ref` names the release tag
+`baselabs_charter_agreement_protocol-v<version>`. Source links resolve once
+registry read-back succeeds and the release operator tags the commit.
 
 ### Publication
 
@@ -427,7 +427,7 @@ and `SHA256SUMS` in `release-assets`. If the qualification has expired, a
 fresh run can proceed only if its archives match any bytes Hex already serves.
 
 After read-back, the release operator compares the package archive in
-`release-assets` with Hex's checksum and creates the version tag and GitHub
+`release-assets` with Hex's checksum and creates the scoped tag and GitHub
 release on the commit named by the served `release.json`. Consumers verify the
 downloaded archives using `SHA256SUMS` and the registry's package checksum.
 Never move a published tag or overwrite a release.
@@ -461,9 +461,9 @@ source. CAS also executes its quickstart and third Livebook. Repeat with a fresh
 `MIX_INSTALL_DIR` and no source overrides after publication to check the original Hex
 install lines.
 
-In the next change, add the new tag and its case count to the frozen-corpus
+In the next change, add the scoped tag and its case count to the frozen-corpus
 lists in `scripts/check_historical_differential.exs`, so later releases are
-checked against it.
+checked against it. Each older corpus keeps its published tag.
 
 ### Released identities never change
 

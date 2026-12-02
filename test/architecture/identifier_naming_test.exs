@@ -3,6 +3,8 @@ defmodule CharterAgreementProtocol.Architecture.IdentifierNamingTest do
 
   alias CharterAgreementProtocol.ArchitectureScan
 
+  @package_source_ref ~S(source_ref: "baselabs_charter_agreement_protocol-v#{@version}")
+
   @token_fixtures ~w(
     V2 v1 V2Codec CodecV2 CodecV2Parser
     decode_v2 decode_v2beta schema_v1 artifact_v2 artifactV2
@@ -32,16 +34,25 @@ defmodule CharterAgreementProtocol.Architecture.IdentifierNamingTest do
              ArchitectureScan.check_durable_identifier(%{
                path: "mix.exs",
                kind: :package_source_ref,
-               name: ~S(source_ref: "v#{@version}")
+               name: @package_source_ref
              })
 
     for fixture <- [
           %{
             path: "documentation/package.exs",
             kind: :package_source_ref,
+            name: @package_source_ref
+          },
+          %{
+            path: "mix.exs",
+            kind: :package_source_ref,
             name: ~S(source_ref: "v#{@version}")
           },
-          %{path: "mix.exs", kind: :package_source_ref, name: ~S(source_ref: "v2")},
+          %{
+            path: "mix.exs",
+            kind: :package_source_ref,
+            name: ~S(source_ref: "baselabs_other_package-v#{@version}")
+          },
           %{path: "lib/protocol/v2.ex", kind: :path, name: "v2"},
           %{path: "lib/protocol.ex", kind: :module, name: "Protocol.V2"},
           %{path: "lib/protocol.ex", kind: :function, name: "decode_v2"},
@@ -78,7 +89,7 @@ defmodule CharterAgreementProtocol.Architecture.IdentifierNamingTest do
 
   test "the real package metadata exposes exactly the blessed source identity" do
     assert ArchitectureScan.package_source_ref_observations() == [
-             %{path: "mix.exs", kind: :package_source_ref, name: ~S(source_ref: "v#{@version}")}
+             %{path: "mix.exs", kind: :package_source_ref, name: @package_source_ref}
            ]
   end
 end

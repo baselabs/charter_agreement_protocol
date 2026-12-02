@@ -273,7 +273,7 @@ defmodule CharterAgreementProtocol.ReleaseCompatibility do
   defp nonempty_text?(value), do: is_binary(value) and byte_size(value) > 0
 
   defp released_digest(root, version) do
-    ref = "refs/tags/v#{version}"
+    ref = "refs/tags/#{release_tag(version)}"
 
     case System.cmd("git", ["show-ref", "--verify", "--quiet", ref],
            cd: root,
@@ -282,6 +282,15 @@ defmodule CharterAgreementProtocol.ReleaseCompatibility do
       {"", 0} -> read_release_index!(root, ref)
       {"", 1} -> nil
       {output, status} -> raise("git show-ref failed (#{status}): #{output}")
+    end
+  end
+
+  # Releases before 2.0.0 keep their original tags. Later releases use the Hex package name.
+  defp release_tag(version) do
+    if Version.compare(version, "2.0.0") == :lt do
+      "v#{version}"
+    else
+      "baselabs_charter_agreement_protocol-v#{version}"
     end
   end
 

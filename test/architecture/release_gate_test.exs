@@ -195,6 +195,17 @@ defmodule CharterAgreementProtocol.Architecture.ReleaseGateTest do
     end
   end
 
+  test "the scoped release tag supplies the frozen compatibility census" do
+    version = "2.0.0"
+    row = Enum.find(ReleaseIdentity.compatibility(), &(version in &1.package_versions))
+    live = "unreleased census"
+    refute row.census_digest == live
+    root = File.cwd!()
+
+    assert :ok =
+             ReleaseCompatibility.verify!(row, version, row.verification_semantics, live, root)
+  end
+
   test "the current candidate records its live compatibility identity" do
     version = Mix.Project.config()[:version]
     semantics = ReleaseIdentity.verification_semantics()

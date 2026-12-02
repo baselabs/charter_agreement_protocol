@@ -33,9 +33,14 @@ No version token appears in any shipped protocol identifier: module segment, fun
 or macro name, atom, struct key, corpus path, config key, artifact separator, or `typ`
 value.
 
-The Hex package's semantic version and its exact `mix.exs` source reference for the
-package tag, `source_ref: "v#{@version}"`, are the only version-bearing durable
-identities allowed. Path, source kind and spelling are all part of the allowlist. A
+The Hex package's semantic version and its exact source reference in `mix.exs`
+are the only version-bearing durable identities allowed.
+
+```elixir
+source_ref: "baselabs_charter_agreement_protocol-v#{@version}"
+```
+
+Path, source kind and spelling are all part of the allowlist. A
 version-like token in any other identifier or location is rejected.
 
 ADR file names are slugs with no numeric sequence prefix, for the same reason:
