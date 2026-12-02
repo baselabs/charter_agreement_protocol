@@ -7,7 +7,7 @@ SPDX-License-Identifier: Apache-2.0
 
 All notable public changes to `charter_agreement_protocol` are documented here.
 
-## [Unreleased]
+## [1.3.1] — 2026-12-02
 
 - Organize the HexDocs home, tutorials, guides and reference. Ship usage rules
   and collect supported releases and runtime requirements in the compatibility reference.

@@ -249,6 +249,20 @@ This package skips the 1.1 and 1.2 release lines.
   compatibility row lists typed errors and changed successful outputs alongside
   verdict changes.
 
+## From 1.3.0 to 1.3.1
+
+Verification semantics stays 7. Existing artifacts need no migration.
+
+- **Re-read `chain_conflict` on stored receipt results.** `verify_receipt`
+  reports `:fork_evidenced` whenever the supplied chain view is forked, including
+  a receipt that names an accepted revision on one branch. In 1.3.0 that receipt
+  reported `:none`. A receipt naming a revision outside the accepted view at or
+  below the highest accepted number still reports `:fork_evidenced`.
+- **Treat the outcome as a claim.** A receipt's outcome is the issuer's signed
+  claim, returned verbatim. Do not present it as an observed effect.
+- **Generated conformance files hold one canonical case per line.** Readers also
+  accept the compact layout in earlier releases.
+
 ## Choose the dependency requirement
 
 ```elixir
@@ -262,7 +276,7 @@ corpus, registry and specification digests whenever updating the lock.
 A package major version does not change an artifact's `protocol_revision`.
 
 Your `mix.lock` fixes the exact version until `mix deps.update`. If exact
-package bytes matter, use `== 1.3.0` and retain the Hex checksum from the lock.
+package bytes matter, use `== 1.3.1` and retain the Hex checksum from the lock.
 
 ## Runtimes that cannot verify ML-DSA
 
