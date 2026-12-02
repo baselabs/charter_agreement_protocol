@@ -128,12 +128,11 @@ defmodule CharterAgreementProtocol.Architecture.ReleaseGateTest do
     aliases = Mix.Project.config()[:aliases]
 
     assert aliases[:gate] == ["edit.check", "toolchain.check", "workflow.check", "history.check"]
-    assert aliases[:ci] == ["gate", "proof.setup", "tooling.check", "test --seed 42"]
+    assert aliases[:ci] == ["gate", "proof.setup", "test --seed 42"]
 
     assert aliases[:quality] == [
              "edit.check",
              "proof.setup",
-             "tooling.check",
              "test --cover --seed 42",
              "proof.check",
              "conformance.mutations"
@@ -143,7 +142,9 @@ defmodule CharterAgreementProtocol.Architecture.ReleaseGateTest do
              "format --check-formatted --no-compile",
              "package.check",
              "deps.check",
-             "currency.check"
+             "currency.check",
+             "deps.audit",
+             "credo --strict"
            ]
 
     assert aliases[:"package.check"] == "cmd elixir scripts/package_gate.exs"
@@ -156,7 +157,6 @@ defmodule CharterAgreementProtocol.Architecture.ReleaseGateTest do
 
     assert aliases[:audit] == ["deps.check", "deps.audit"]
     assert aliases[:"proof.setup"] == ["compile --warnings-as-errors", "verifier.source"]
-    assert aliases[:"tooling.check"] == ["deps.audit", "credo --strict"]
 
     assert aliases[:"proof.check"] == [
              "conformance.verify",

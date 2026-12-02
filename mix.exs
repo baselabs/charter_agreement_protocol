@@ -284,13 +284,15 @@ defmodule CharterAgreementProtocol.MixProject do
 
   defp aliases do
     [
-      ci: ["gate", "proof.setup", "tooling.check", "test --seed 42"],
+      ci: ["gate", "proof.setup", "test --seed 42"],
       gate: ["edit.check", "toolchain.check", "workflow.check", "history.check"],
       "edit.check": [
         "format --check-formatted --no-compile",
         "package.check",
         "deps.check",
-        "currency.check"
+        "currency.check",
+        "deps.audit",
+        "credo --strict"
       ],
       "deps.check": [
         "deps.get --check-locked",
@@ -315,7 +317,6 @@ defmodule CharterAgreementProtocol.MixProject do
       "history.check":
         "cmd go run github.com/zricethezav/gitleaks/v8@83d9cd684c87d95d656c1458ef04895a7f1cbd8e git --config .gitleaks.toml --redact --no-banner",
       "proof.setup": ["compile --warnings-as-errors", "verifier.source"],
-      "tooling.check": ["deps.audit", "credo --strict"],
       "proof.check": [
         "conformance.verify",
         "historical.check",
@@ -329,7 +330,6 @@ defmodule CharterAgreementProtocol.MixProject do
       quality: [
         "edit.check",
         "proof.setup",
-        "tooling.check",
         "test --cover --seed 42",
         "proof.check",
         "conformance.mutations"

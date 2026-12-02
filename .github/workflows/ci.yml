@@ -297,10 +297,6 @@ jobs:
       - *download_build
       - *unpack_build
 
-      - name: Check dependency advisories with MixAudit and lint source
-        if: matrix.name == 'pinned'
-        run: mix tooling.check
-
       - name: Run conformance, analysis and release proofs
         run: mix proof.check
 
