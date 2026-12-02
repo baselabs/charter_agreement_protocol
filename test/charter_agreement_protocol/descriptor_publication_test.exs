@@ -8,6 +8,7 @@ defmodule CharterAgreementProtocol.DescriptorPublicationTest do
     Canonicalization,
     Capability,
     CompactJws,
+    DescriptorPublication,
     DescriptorPublicationFacts,
     Error,
     Facts,
@@ -49,6 +50,11 @@ defmodule CharterAgreementProtocol.DescriptorPublicationTest do
 
     assert {:ok, %DescriptorPublicationFacts{} = facts} =
              CAP.verify_descriptor_publication(text, limits)
+
+    assert {:ok, ^facts} =
+             DescriptorPublication.verify(text, limits,
+               descriptor_checkpoint: facts.current_descriptor_digest
+             )
 
     assert facts.canonical_bytes == text
     assert facts.publication_digest == CAP.descriptor_publication_digest(text)

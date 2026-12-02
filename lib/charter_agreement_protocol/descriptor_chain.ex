@@ -37,10 +37,12 @@ defmodule CharterAgreementProtocol.DescriptorChain do
           {:ok, t()} | {:error, Error.t()}
   @spec verify(term(), Limits.t(), Profile.t(), keyword()) ::
           {:ok, t()} | {:error, Error.t()}
-  def verify(compacts, limits, profile \\ Profile.full(), options \\ [])
+  def verify(compacts, limits), do: verify(compacts, limits, Profile.full(), [])
 
-  def verify(compacts, limits, options, []) when is_list(options),
+  def verify(compacts, limits, options) when is_list(options),
     do: verify(compacts, limits, Profile.full(), options)
+
+  def verify(compacts, limits, profile), do: verify(compacts, limits, profile, [])
 
   def verify(compacts, %Limits{} = limits, profile, options)
       when is_list(compacts) and compacts != [] do

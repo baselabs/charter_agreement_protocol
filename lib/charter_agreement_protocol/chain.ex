@@ -36,24 +36,20 @@ defmodule CharterAgreementProtocol.Chain do
   @doc "Verify a complete caller-supplied charter artifact view."
   @spec verify(term(), term(), term(), term(), Limits.t()) ::
           {:ok, ChainFacts.t()} | {:error, Error.t()}
-  @spec verify(term(), term(), term(), term(), Limits.t(), Profile.t()) ::
+  @spec verify(term(), term(), term(), term(), Limits.t(), Profile.t() | keyword()) ::
           {:ok, ChainFacts.t()} | {:error, Error.t()}
   @spec verify(term(), term(), term(), term(), Limits.t(), Profile.t(), keyword()) ::
           {:ok, ChainFacts.t()} | {:error, Error.t()}
-  def verify(
-        revisions,
-        acceptances,
-        descriptors,
-        terminations,
-        limits,
-        profile \\ Profile.full(),
-        options \\ []
-      )
+  def verify(revisions, acceptances, descriptors, terminations, limits),
+    do: verify(revisions, acceptances, descriptors, terminations, limits, Profile.full(), [])
 
-  def verify(revisions, acceptances, descriptors, terminations, limits, options, [])
-      when is_list(options),
-      do:
-        verify(revisions, acceptances, descriptors, terminations, limits, Profile.full(), options)
+  def verify(revisions, acceptances, descriptors, terminations, limits, options)
+      when is_list(options) do
+    verify(revisions, acceptances, descriptors, terminations, limits, Profile.full(), options)
+  end
+
+  def verify(revisions, acceptances, descriptors, terminations, limits, profile),
+    do: verify(revisions, acceptances, descriptors, terminations, limits, profile, [])
 
   def verify(
         revisions,

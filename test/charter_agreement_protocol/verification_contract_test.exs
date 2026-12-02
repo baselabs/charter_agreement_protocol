@@ -183,6 +183,13 @@ defmodule CharterAgreementProtocol.VerificationContractTest do
                descriptor_checkpoint: genesis.digest
              )
 
+    assert {:ok, %{topology: :linear, descriptors: [_, head]}} =
+             CAP.verify_descriptor_chain([genesis.compact, first.compact], @limits,
+               descriptor_checkpoint: genesis.digest
+             )
+
+    assert head.descriptor_digest == first.digest
+
     assert {:error, %Error{code: :descriptor_checkpoint_mismatch}} =
              CAP.verify_descriptor_chain([genesis.compact, first.compact], @limits,
                descriptor_checkpoint: child.descriptor_digest
@@ -321,6 +328,11 @@ defmodule CharterAgreementProtocol.VerificationContractTest do
     assert {:ok, chain} =
              CAP.verify_chain(revisions, compacts, descriptors, [], @limits,
                expect: [head_digest: setup.genesis.digest, min_revision_number: 1]
+             )
+
+    assert {:ok, ^chain} =
+             CAP.verify_chain(revisions, compacts, descriptors, [], @limits,
+               expect: [head_digest: setup.genesis.digest]
              )
 
     assert {:error, %Error{code: :chain_head_mismatch}} =
