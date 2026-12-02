@@ -1110,23 +1110,21 @@ defmodule CharterAgreementProtocol.Conformance.CorpusTest do
       actual =
         with :ok <- Profile.check(case_profile(input)),
              {:ok, context} <- receipt_context(input, case_limits(input)) do
-          options =
-            if Map.has_key?(input, "observed_at"),
-              do: [observed_at: input["observed_at"]],
-              else: []
-
           Receipt.verify(
             input["compact"],
             context,
             case_limits(input),
             case_profile(input),
-            options
+            receipt_options(input)
           )
         end
 
       assert projected_receipt_result(actual) == one["expect"]
     end)
   end
+
+  defp receipt_options(%{"observed_at" => observed_at}), do: [observed_at: observed_at]
+  defp receipt_options(_input), do: []
 
   defp assert_inspection_expectations(cases) do
     for %{"surface" => "receipt.inspect", "input" => input} = one <- cases do

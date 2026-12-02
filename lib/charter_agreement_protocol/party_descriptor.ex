@@ -408,18 +408,20 @@ defmodule CharterAgreementProtocol.PartyDescriptor do
     proofs = descriptor.possession_proofs
 
     if Enum.map(proofs, &elem(&1, 0)) == Enum.map(keys, &elem(&1, 0)) do
-      digest = digest(descriptor)
-
-      Enum.reduce_while(Enum.zip(keys, proofs), :ok, fn
-        {{thumbprint, key}, {_same_thumbprint, signature}}, :ok ->
-          case verify_proof(digest, thumbprint, key, signature, profile) do
-            :ok -> {:cont, :ok}
-            error -> {:halt, error}
-          end
-      end)
+      verify_proofs(digest(descriptor), keys, proofs, profile)
     else
       possession_error()
     end
+  end
+
+  defp verify_proofs(digest, keys, proofs, profile) do
+    Enum.reduce_while(Enum.zip(keys, proofs), :ok, fn
+      {{thumbprint, key}, {_same_thumbprint, signature}}, :ok ->
+        case verify_proof(digest, thumbprint, key, signature, profile) do
+          :ok -> {:cont, :ok}
+          error -> {:halt, error}
+        end
+    end)
   end
 
   defp verify_possession(_descriptor, _profile), do: :ok

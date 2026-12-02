@@ -105,13 +105,7 @@ defmodule CharterAgreementProtocol.DescriptorChain do
 
       branches = first_siblings |> Enum.flat_map(&branch(&1, children)) |> Map.new()
 
-      contested =
-        Enum.map(verified, fn facts ->
-          case Map.fetch(branches, facts.descriptor_digest) do
-            {:ok, id} -> %{facts | descriptor_position: :contested, branch_id: id}
-            :error -> %{facts | descriptor_position: :superseded}
-          end
-        end)
+      contested = Enum.map(verified, &fork_position(&1, branches))
 
       {:ok, evidence} =
         Facts.build(ForkEvidence, %{
@@ -125,6 +119,13 @@ defmodule CharterAgreementProtocol.DescriptorChain do
         fork_evidence: evidence,
         fork_point: fork_point
       }
+    end
+  end
+
+  defp fork_position(facts, branches) do
+    case Map.fetch(branches, facts.descriptor_digest) do
+      {:ok, id} -> %{facts | descriptor_position: :contested, branch_id: id}
+      :error -> %{facts | descriptor_position: :superseded}
     end
   end
 
