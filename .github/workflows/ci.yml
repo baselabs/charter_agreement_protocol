@@ -199,6 +199,28 @@ jobs:
       - name: Run complete quality gate
         run: mix quality
 
+      # The generators own priv/conformance and spec/requirements.md, and their
+      # output is committed. Nothing compiles outside CI for this repository, so
+      # the pinned lane reruns them after the gate (the gate's byte comparison
+      # stays against the committed files) and keeps the exact output for the
+      # change that moved a generator to commit.
+      - name: Regenerate generator-owned files
+        if: ${{ always() && matrix.name == 'pinned' }}
+        run: |
+          mix run scripts/generate_conformance_corpus.exs
+          mix run scripts/render_requirements.exs
+          git status --short -- priv/conformance spec/requirements.md
+
+      - name: Keep the regenerated files
+        if: ${{ always() && matrix.name == 'pinned' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: generated-files
+          path: |
+            priv/conformance
+            spec/requirements.md
+          retention-days: 7
+
   # The capability-limited lane: the honest-failure evidence for substrates
   # that cannot verify ML-DSA. Ubuntu 24.04 ships OpenSSL 3.0.x, where the
   # ML-DSA rows report unverifiable and verification fails with the named
