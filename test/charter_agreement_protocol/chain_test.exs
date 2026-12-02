@@ -5,6 +5,7 @@ defmodule CharterAgreementProtocol.ChainTest do
     AcceptanceFacts,
     AcceptanceFixture,
     ArtifactSet,
+    Capability.Profile,
     Chain,
     ChainFacts,
     ChainFixture,
@@ -135,6 +136,17 @@ defmodule CharterAgreementProtocol.ChainTest do
 
     assert {:ok, :contested} =
              Chain.governing_revision(facts, at!("2026-08-25T12:00:01Z"))
+
+    assert {:error, %Error{code: :chain_head_mismatch}} =
+             CharterAgreementProtocol.verify_chain(
+               Enum.map([setup.genesis, left, right], & &1.bytes),
+               Enum.map(acceptances, & &1.compact),
+               ChainFixture.descriptors(setup),
+               [],
+               Limits.default(),
+               Profile.full(),
+               expect: [head_digest: left.digest]
+             )
   end
 
   test "bilateral supersession repairs a sibling contest" do

@@ -351,8 +351,16 @@ defmodule CharterAgreementProtocol.ConformanceSchemaGate do
   end
 
   defp claim_variants(document) do
-    {:array, [legacy, revision_eight]} = schema_member(document, "oneOf")
-    [{1, legacy}, {8, revision_eight}]
+    {:array, variants} = schema_member(document, "oneOf")
+
+    Enum.map(variants, fn variant ->
+      members = schema_member(variant, "properties")
+      protocol_revision = schema_member(members, "protocol_revision")
+      {:integer, revision} =
+        schema_member(protocol_revision, "const") || schema_member(protocol_revision, "minimum")
+
+      {revision, variant}
+    end)
   end
 
   # Every schema object that names properties is closed — the wire grammar
@@ -422,13 +430,15 @@ defmodule CharterAgreementProtocol.ConformanceSchemaGate do
   ## Seeds — live corpus and report documents
 
   defp seed_variants(name, document, legacy) when is_map_key(@revisioned_codecs, name) do
-    [{1, legacy_schema}, {8, revision_eight_schema}] = claim_variants(document)
-    [{legacy_schema, legacy}, {revision_eight_schema, revision_eight_seed(name)}]
+    Enum.map(claim_variants(document), fn
+      {1, variant} -> {variant, legacy}
+      {revision, variant} -> {variant, revision_seed(name, revision)}
+    end)
   end
 
   defp seed_variants(_name, document, seed), do: [{document, seed}]
 
-  defp revision_eight_seed("acceptance-claims") do
+  defp revision_seed("acceptance-claims", 8) do
     {:string, compact} =
       "acceptance-verify.json"
       |> named_case_input!("assignment-assignor-pairing")
@@ -437,7 +447,7 @@ defmodule CharterAgreementProtocol.ConformanceSchemaGate do
     compact_payload(compact)
   end
 
-  defp revision_eight_seed("charter-revision-claims") do
+  defp revision_seed("charter-revision-claims", 8) do
     {:string, text} =
       "charter_revision-decode.json"
       |> named_case_input!("quorum-three-party-roster")
@@ -446,10 +456,19 @@ defmodule CharterAgreementProtocol.ConformanceSchemaGate do
     decode!(text)
   end
 
-  defp revision_eight_seed("party-descriptor-claims") do
+  defp revision_seed("party-descriptor-claims", 8) do
     {:string, compact} =
       "party_descriptor-verify.json"
       |> named_case_input!("signer-scope-descriptor-genesis-ed25519")
+      |> member!("compact")
+
+    compact_payload(compact)
+  end
+
+  defp revision_seed("party-descriptor-claims", 9) do
+    {:string, compact} =
+      "party_descriptor-verify.json"
+      |> named_case_input!("descriptor-possession-opens-promise")
       |> member!("compact")
 
     compact_payload(compact)

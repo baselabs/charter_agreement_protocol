@@ -15,7 +15,8 @@ defmodule CharterAgreementProtocol.VerificationContractTest do
     Error,
     Limits,
     ReceiptFixture,
-    SigningRequest
+    SigningRequest,
+    Timestamp
   }
 
   @limits Limits.default()
@@ -75,6 +76,14 @@ defmodule CharterAgreementProtocol.VerificationContractTest do
     assert {:ok, other} = CAP.verify_descriptor(alternative.compact, nil, @limits)
     assert other.descriptor_digest == facts.descriptor_digest
     refute other.envelope_digest == facts.envelope_digest
+
+    {:ok, envelope_only} = Profile.new(algorithms: ["EdDSA"])
+    expected = Error.new(:algorithm_outside_profile, ["party_descriptor", "possession_proofs"])
+
+    assert {:error, ^expected} =
+             CAP.verify_descriptor(alternative.compact, nil, @limits, envelope_only,
+               descriptor_checkpoint: content
+             )
   end
 
   test "proof sets reject omitted, repeated, reordered, foreign and transplanted proofs" do
@@ -97,6 +106,7 @@ defmodule CharterAgreementProtocol.VerificationContractTest do
     for invalid <- [
           Map.put(valid, "possession_proofs", [first]),
           Map.put(valid, "possession_proofs", [first, first]),
+          Map.put(valid, "possession_proofs", [%{first | "signature" => "="}, second]),
           Map.put(valid, "possession_proofs", [second, first]),
           Map.put(valid, "possession_proofs", [first, second, retired_proof]),
           Map.put(valid, "effective_from", "2026-08-25T11:00:00Z")
@@ -109,6 +119,24 @@ defmodule CharterAgreementProtocol.VerificationContractTest do
       assert {:error, %Error{code: :descriptor_possession_invalid}} =
                CAP.verify_descriptor(compact, nil, @limits)
     end
+  end
+
+  test "possession requests reject malformed claims and invalid Ed25519 public keys" do
+    {key, _private} = DescriptorFixture.key(1, "genesis-key")
+    claims = claims([key])
+
+    for invalid <- [[], %{claims | "protocol_revision" => 8}] do
+      assert {:error, %Error{code: :descriptor_invalid}} =
+               CAP.descriptor_possession_signing_inputs(invalid, @limits)
+    end
+
+    assert {:error, %Error{code: :missing_required}} =
+             CAP.descriptor_possession_signing_inputs(Map.delete(claims, "extensions"), @limits)
+
+    identity = %{key | "public_key" => Base64Url.encode(<<1, 0::248>>)}
+
+    assert {:error, %Error{code: :descriptor_key_invalid}} =
+             CAP.descriptor_possession_signing_inputs(claims([identity]), @limits)
   end
 
   test "revision floors are per link, and a retained checkpoint detects a withheld child" do
@@ -168,6 +196,21 @@ defmodule CharterAgreementProtocol.VerificationContractTest do
 
     assert {:error, %Error{code: :descriptor_revision_downgrade}} =
              CAP.verify_descriptor(downgrade.compact, child, @limits)
+
+    altered =
+      DescriptorFixture.compact(
+        %{second_claims | "effective_from" => "2026-08-25T10:00:03Z"},
+        genesis.kid,
+        private
+      )
+
+    assert {:error, %Error{code: :descriptor_possession_invalid}} =
+             CAP.verify_descriptor_chain(
+               [genesis.compact, altered.compact],
+               @limits,
+               Profile.full(),
+               descriptor_checkpoint: genesis.digest
+             )
   end
 
   test "a verify-only key remains readable in historical descriptors" do
@@ -290,6 +333,16 @@ defmodule CharterAgreementProtocol.VerificationContractTest do
                expect: [min_revision_number: 2]
              )
 
+    assert {:error, %Error{code: :chain_head_mismatch}} =
+             CAP.verify_chain(revisions, [], descriptors, [], @limits,
+               expect: [head_digest: setup.genesis.digest]
+             )
+
+    for pins <- [[unknown: 1], [head_digest: "wrong-format"], [min_revision_number: 0]] do
+      assert {:error, %Error{code: :invalid_type, subject: ["expect"]}} =
+               CAP.verify_chain(revisions, compacts, descriptors, [], @limits, expect: pins)
+    end
+
     compact = ReceiptFixture.compact(ReceiptFixture.claims(proposed), setup.issuer)
 
     assert {:ok, %{named_revision: :proposed, deployment_digest_matched: false}} =
@@ -364,6 +417,21 @@ defmodule CharterAgreementProtocol.VerificationContractTest do
       ChainFixture.termination(setup.genesis, setup.issuer, "issuer", %{
         "effective_at" => time
       })
+
+    {:ok, parsed} = Timestamp.parse(time)
+
+    assert {:ok, %{issuer_time_ordering: :equal}} =
+             CAP.verify_receipt(receipt, chain, @limits, Profile.full(), observed_at: parsed)
+
+    assert {:ok, %{issuer_time_ordering: :equal}} =
+             CAP.verify_termination(notice.compact, revision, history, @limits, Profile.full(),
+               observed_at: parsed
+             )
+
+    for invalid <- ["yesterday", %{parsed | fraction: "x"}] do
+      assert {:error, %Error{code: :invalid_type, subject: ["observed_at"]}} =
+               CAP.verify_receipt(receipt, chain, @limits, observed_at: invalid)
+    end
 
     for {observed, ordering} <- [
           {"2026-08-26T12:59:59Z", :after},

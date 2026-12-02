@@ -431,9 +431,8 @@ defmodule CharterAgreementProtocol.PartyDescriptor do
 
     if key.algorithm in profile.algorithms do
       case Signature.verify(message, signature, key.public_key, key.algorithm) do
-        :ok -> :ok
-        {:error, %Error{code: :algorithm_unsupported_on_substrate}} = error -> error
-        {:error, %Error{}} -> possession_error()
+        {:error, %Error{code: :signature_invalid}} -> possession_error()
+        result -> result
       end
     else
       {:error, Error.new(:algorithm_outside_profile, ["party_descriptor", "possession_proofs"])}

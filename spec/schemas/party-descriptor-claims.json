@@ -28,6 +28,22 @@
    },
    "additionalProperties": false
   },
+  "key_id": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 128
+  },
+  "public_key": {
+   "type": "string",
+   "minLength": 43,
+   "maxLength": 3456
+  },
+  "key_status": {
+   "enum": [
+    "active",
+    "retired"
+   ]
+  },
   "verification_key": {
    "type": "object",
    "required": [
@@ -38,9 +54,7 @@
    ],
    "properties": {
     "key_id": {
-     "type": "string",
-     "minLength": 1,
-     "maxLength": 128
+     "$ref": "#/$defs/key_id"
     },
     "algorithm": {
      "enum": [
@@ -51,15 +65,38 @@
      ]
     },
     "public_key": {
-     "type": "string",
-     "minLength": 43,
-     "maxLength": 3456
+     "$ref": "#/$defs/public_key"
     },
     "status": {
+     "$ref": "#/$defs/key_status"
+    }
+   },
+   "additionalProperties": false
+  },
+  "issuance_key": {
+   "type": "object",
+   "required": [
+    "key_id",
+    "algorithm",
+    "public_key",
+    "status"
+   ],
+   "properties": {
+    "key_id": {
+     "$ref": "#/$defs/key_id"
+    },
+    "algorithm": {
      "enum": [
-      "active",
-      "retired"
+      "Ed25519",
+      "ML-DSA-65",
+      "ML-DSA-87"
      ]
+    },
+    "public_key": {
+     "$ref": "#/$defs/public_key"
+    },
+    "status": {
+     "$ref": "#/$defs/key_status"
     }
    },
    "additionalProperties": false
@@ -146,8 +183,7 @@
     "signature": {
      "type": "string",
      "minLength": 1,
-     "maxLength": 6170,
-     "pattern": "^[A-Za-z0-9_-]+$"
+     "maxLength": 6170
     }
    },
    "additionalProperties": false
@@ -218,9 +254,7 @@
    ],
    "properties": {
     "protocol_revision": {
-     "type": "integer",
-     "minimum": 8,
-     "maximum": 8
+     "const": 8
     },
     "party_id": {
      "$ref": "#/$defs/tagged_digest"
@@ -282,9 +316,7 @@
    ],
    "properties": {
     "protocol_revision": {
-     "type": "integer",
-     "minimum": 9,
-     "maximum": 9
+     "const": 9
     },
     "party_id": {
      "$ref": "#/$defs/tagged_digest"
@@ -305,22 +337,7 @@
      "minItems": 1,
      "maxItems": 32,
      "items": {
-      "allOf": [
-       {
-        "$ref": "#/$defs/verification_key"
-       },
-       {
-        "properties": {
-         "algorithm": {
-          "enum": [
-           "Ed25519",
-           "ML-DSA-65",
-           "ML-DSA-87"
-          ]
-         }
-        }
-       }
-      ]
+      "$ref": "#/$defs/issuance_key"
      }
     },
     "attestation_hints": {

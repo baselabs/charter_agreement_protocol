@@ -5,6 +5,7 @@ defmodule CharterAgreementProtocol.DescriptorPublicationTest do
   alias CharterAgreementProtocol, as: CAP
 
   alias CharterAgreementProtocol.{
+    Canonicalization,
     Capability,
     CompactJws,
     DescriptorPublicationFacts,
@@ -131,6 +132,43 @@ defmodule CharterAgreementProtocol.DescriptorPublicationTest do
 
     assert {:error, %Error{code: :limit_exceeded}} =
              CAP.verify_descriptor_publication(text, %{limits | max_bytes: 1})
+
+    profile = Capability.Profile.full()
+    party_id = document["party_id"]
+    invalid_options = Error.new(:invalid_type, ["options"])
+    invalid_party = Error.new(:invalid_type, ["party_id"])
+
+    assert {:error, ^invalid_options} =
+             CAP.verify_descriptor_publication(text, limits, profile, %{party_id: party_id})
+
+    assert {:error, ^invalid_party} =
+             CAP.verify_descriptor_publication(text, limits, party_id: "wrong-format")
+
+    duplicate_party = List.duplicate({:party_id, party_id}, 2)
+
+    assert {:error, ^invalid_party} =
+             CAP.verify_descriptor_publication(text, limits, duplicate_party)
+  end
+
+  test "publication string allowance applies only to descriptor compacts" do
+    text = publication_text("possession-history")
+    document = JSON.decode!(text)
+    {:ok, limits} = Limits.new(max_string_bytes: 128)
+    too_long = String.duplicate("a", 129)
+
+    assert {:ok, _facts} = CAP.verify_descriptor_publication(text, limits)
+
+    for malformed <- [
+          %{document | "descriptors" => [hd(document["descriptors"]), [too_long]]},
+          %{document | "party_id" => too_long},
+          Map.put(document, "extra", [%{"nested" => too_long}]),
+          Map.put(document, "extra", %{too_long => true})
+        ] do
+      {:ok, malformed_text} = Canonicalization.encode_plain(malformed)
+
+      assert {:error, %Error{code: :limit_exceeded, subject: ["json", "string_bytes"]}} =
+               CAP.verify_descriptor_publication(malformed_text, limits)
+    end
   end
 
   test "a publication requires a signed genesis and a successor" do

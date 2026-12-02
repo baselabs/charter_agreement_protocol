@@ -34,6 +34,14 @@ defmodule CharterAgreementProtocol.ReceiptTest do
     %{setup: setup, chain: chain, revision: revision, limits: limits}
   end
 
+  test "rejects descriptor-only framing on a receipt", context do
+    claims = ReceiptFixture.claims(context.setup.genesis, %{"protocol_revision" => 9})
+    compact = ReceiptFixture.compact(claims, context.setup.issuer)
+    expected = Error.new(:protected_header_invalid, ["compact_jws", "protected"])
+
+    assert {:error, ^expected} = CharterAgreementProtocol.decode_receipt(compact, context.limits)
+  end
+
   test "verifies a signed receipt against the retained chain", context do
     claims = ReceiptFixture.claims(context.setup.genesis)
     compact = ReceiptFixture.compact(claims, context.setup.issuer)

@@ -302,9 +302,11 @@ At revision 9, a descriptor MUST contain one proof for each distinct active
 key thumbprint, including keys carried forward [CAP-DESCRIPTOR-possession].
 
 The closed `possession_proofs` array has 1 to 32 entries. Each entry holds
-exactly `key_thumbprint` and an unpadded base64url `signature`. Sort entries
-by thumbprint in byte order. Omitted, duplicate, extra, and retired-key
-proofs fail [CAP-DESCRIPTOR-possession].
+exactly `key_thumbprint` and an unpadded base64url `signature`. The schema
+bounds the signature string to 1 through 6,170 characters. The codec checks
+its base64url encoding and the signature verifier checks the decoded length.
+Sort entries by thumbprint in byte order. Omitted, duplicate, extra, and
+retired-key proofs fail [CAP-DESCRIPTOR-possession].
 
 The descriptor digest hashes the validated canonical claims with only the
 top-level `possession_proofs` member removed. At genesis this digest is the

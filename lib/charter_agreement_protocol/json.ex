@@ -81,12 +81,8 @@ defmodule CharterAgreementProtocol.Json do
     end
   end
 
-  defp publication_member?({"descriptors", {:array, compacts}}, limits) do
-    Enum.all?(compacts, fn
-      {:string, compact} -> byte_size(compact) <= limits.max_bytes
-      _other -> false
-    end)
-  end
+  defp publication_member?({"descriptors", {:array, compacts}}, _limits),
+    do: Enum.all?(compacts, &match?({:string, _}, &1))
 
   defp publication_member?({key, value}, limits) do
     byte_size(key) <= limits.max_string_bytes and strings_within?(value, limits)

@@ -341,8 +341,6 @@ defmodule CharterAgreementProtocol.Receipt do
   defp receipt_scope(_revision, [%DescriptorFacts{descriptor: descriptor}], kid, role),
     do: SigningScope.for_key(descriptor, kid, role, "receipt")
 
-  defp receipt_scope(_revision, _descriptors, _kid, _role), do: SigningScope.unverified()
-
   defp verify_prepared_signature(
          %{artifact: receipt, keys: keys, holder_keys: holders},
          profile
@@ -461,8 +459,6 @@ defmodule CharterAgreementProtocol.Receipt do
       {:error, %Error{}} = error -> error
     end
   end
-
-  defp reverify_context(_supplied, _limits, _profile), do: invalid_type()
 
   defp project(receipt, chain) do
     with {:ok, named, deployment_matched?} <- named_revision(receipt, chain) do
