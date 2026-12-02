@@ -45,7 +45,7 @@ is the one place in the guides where they are recorded.
 | Corpus digest | `sha-256:ATJJwOEiK-53ZZTsEzeEF3VKxU2rCQeFA48rl12kLO8` |
 | Index SHA-256 (base64url) | `fGRe4FhRXTkWdYmzTLmDKhwK1sfedcXH4bnV_c99J2E` |
 | Extension registry digest | `sha-256:u754joyHGcLCTm1LYV2s6eHauUUdDfJDwwyhbAbxvzc` |
-| Specification digest | `sha-256:2f54vt4WG63kDcT1zgxCjJOHWI0Z8DYmBQwPntuy-ws` |
+| Specification digest | `sha-256:YuL5XL1HTpAiZmJH8AW2hwkeUvw4yUMwdDRXDKMERRI` |
 | Cases | 946, in 19 case files |
 
 The [TypeScript source pin](../../priv/verifier-source.json) selects the
