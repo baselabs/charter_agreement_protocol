@@ -20,13 +20,10 @@ defmodule CharterAgreementProtocol.ReleaseCandidateGate do
   @metadata "priv/release-metadata.json"
   @index "priv/conformance/index.json"
   @spec_root "spec"
-  @forbidden_prefixes ["scripts/", "test/", "verifier/"]
 
   def run do
     VerifierSource.current!()
     verify_metadata!()
-    verify_project!()
-    verify_package_inputs!()
 
     directory = temporary()
 
@@ -37,7 +34,7 @@ defmodule CharterAgreementProtocol.ReleaseCandidateGate do
 
       unpack = Path.join(directory, "package")
       unpack!(unpack)
-      verify_unpacked!(unpack)
+      verify_unpacked_metadata!(unpack)
 
       # The pin is the package CONTENT identity (sorted unpacked path+bytes,
       # excluding hex_metadata.config), not the tarball bytes: hex.build's
@@ -222,64 +219,6 @@ defmodule CharterAgreementProtocol.ReleaseCandidateGate do
     |> Enum.map(&{Path.relative_to(&1, Path.join(@root, @spec_root)), File.read!(&1)})
   end
 
-  defp verify_project! do
-    project = Mix.Project.config()
-
-    if String.contains?(File.read!(Path.join(@root, "mix.exs")), "hex.publish"),
-      do: raise("publication toolpath present")
-
-    Enum.each(project[:deps], fn dependency ->
-      {name, options} = normalize_dependency(dependency)
-
-      unless Keyword.get(options, :runtime) == false and
-               Enum.sort(List.wrap(Keyword.get(options, :only))) == [:dev, :test] and
-               not Keyword.has_key?(options, :path) and not Keyword.has_key?(options, :git) do
-        raise("non-release dependency boundary: #{name}")
-      end
-    end)
-  end
-
-  defp normalize_dependency({name, requirement, options}) when is_binary(requirement),
-    do: {name, options}
-
-  defp normalize_dependency({name, options}) when is_list(options), do: {name, options}
-
-  defp verify_package_inputs! do
-    inputs = package_inputs()
-    if inputs == [], do: raise("empty package boundary")
-
-    # The verifier pin ships: a released archive names the TypeScript commit
-    # its agreement gates ran, and the TypeScript release job reads it there.
-    unless Path.join(@root, "priv/verifier-source.json") in inputs,
-      do: raise("the verifier source pin is not a package input")
-
-    # Only tracked source ships: credentials, build output and local tool
-    # state are never tracked, so none of them can become a package input.
-    tracked = tracked_files()
-
-    Enum.each(inputs, fn path ->
-      relative = Path.relative_to(path, @root)
-
-      unless MapSet.member?(tracked, relative),
-        do: raise("untracked package input: #{relative}")
-
-      if Enum.any?(@forbidden_prefixes, &String.starts_with?(relative, &1)),
-        do: raise("forbidden package input: #{relative}")
-
-      case File.lstat!(path).type do
-        :regular -> :ok
-        other -> raise("non-regular package input #{relative}: #{other}")
-      end
-    end)
-  end
-
-  defp tracked_files do
-    case System.cmd("git", ["ls-files", "-z"], cd: @root, stderr_to_stdout: true) do
-      {output, 0} -> output |> String.split(<<0>>, trim: true) |> MapSet.new()
-      {output, status} -> raise("git ls-files exited #{status}: #{output}")
-    end
-  end
-
   defp build_archive!(path) do
     {output, status} =
       System.cmd("mix", ["hex.build", "--output", path],
@@ -303,43 +242,11 @@ defmodule CharterAgreementProtocol.ReleaseCandidateGate do
     if status != 0, do: raise("archive unpack failed\n#{output}")
   end
 
-  defp verify_unpacked!(unpack) do
-    observed =
-      unpack
-      |> Path.join("**/*")
-      |> Path.wildcard(match_dot: true)
-      |> Enum.reject(&File.dir?/1)
-      |> Enum.map(&Path.relative_to(&1, unpack))
-      |> Enum.sort()
-
-    expected = ["hex_metadata.config" | Enum.map(package_inputs(), &Path.relative_to(&1, @root))]
-    expected = Enum.sort(expected)
-
-    if observed != expected do
-      missing = expected -- observed
-      extra = observed -- expected
-      raise("unpacked archive boundary drift missing=#{inspect(missing)} extra=#{inspect(extra)}")
-    end
-
+  defp verify_unpacked_metadata!(unpack) do
     metadata = File.read!(Path.join(unpack, @metadata))
 
     if metadata != File.read!(Path.join(@root, @metadata)),
       do: raise("archive metadata byte drift")
-  end
-
-  defp package_inputs do
-    Mix.Project.config()[:package][:files]
-    |> Enum.flat_map(fn relative ->
-      path = Path.join(@root, relative)
-
-      if File.dir?(path) do
-        path |> Path.join("**/*") |> Path.wildcard() |> Enum.reject(&File.dir?/1)
-      else
-        [path]
-      end
-    end)
-    |> Enum.uniq()
-    |> Enum.sort()
   end
 
   defp temporary do

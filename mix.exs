@@ -46,7 +46,7 @@ defmodule CharterAgreementProtocol.MixProject do
   end
 
   def cli do
-    [preferred_envs: [audit: :test, quality: :test]]
+    [preferred_envs: [audit: :test, ci: :test, gate: :test, quality: :test]]
   end
 
   defp elixirc_paths(:test), do: ["lib", "test/support"]
@@ -284,7 +284,16 @@ defmodule CharterAgreementProtocol.MixProject do
 
   defp aliases do
     [
-      ci: ["quality"],
+      ci: ["gate", "proof.setup", "test --seed 42"],
+      gate: ["edit.check", "toolchain.check", "workflow.check", "history.check"],
+      "edit.check": [
+        "format --check-formatted",
+        "package.check",
+        "deps.get --check-locked",
+        "audit",
+        "currency.check",
+        "credo --strict"
+      ],
       audit: ["hex.audit", "deps.unlock --check-unused", "deps.audit"],
       "conformance.verify": "run --no-start scripts/check_conformance.exs",
       "historical.check": "run --no-start scripts/check_historical_differential.exs",
@@ -293,27 +302,33 @@ defmodule CharterAgreementProtocol.MixProject do
       "verifier.source": "run --no-start scripts/materialize_verifier_source.exs",
       "verifier.agreement": "run --no-start scripts/check_verifier_agreement.exs",
       "differential.check": "run --no-start scripts/check_differential.exs",
-      "release.candidate": "run --no-start scripts/check_release_candidate.exs",
-      "currency.check": "run --no-start scripts/check_currency.exs",
-      quality: [
-        "hex.audit",
-        "deps.unlock --check-unused",
-        "deps.audit",
-        "currency.check",
-        "format --check-formatted",
-        "compile --warnings-as-errors",
-        "credo --strict",
-        "verifier.source",
-        "test --cover --seed 42",
+      "package.check":
+        "cmd mix run --no-compile --no-deps-check --no-start -r scripts/package_gate.exs -e CharterAgreementProtocol.PackageGate.run()",
+      "release.candidate": ["package.check", "release.archive"],
+      "release.archive": "run --no-start scripts/check_release_candidate.exs",
+      "currency.check": "cmd elixir scripts/check_currency.exs",
+      "toolchain.check": "cmd scripts/toolchain.sh --self-test",
+      "workflow.check":
+        "cmd go run github.com/rhysd/actionlint/cmd/actionlint@914e7df21a07ef503a81201c76d2b11c789d3fca",
+      "history.check":
+        "cmd go run github.com/zricethezav/gitleaks/v8@83d9cd684c87d95d656c1458ef04895a7f1cbd8e git --config .gitleaks.toml --redact --no-banner",
+      "proof.setup": ["compile --warnings-as-errors", "verifier.source"],
+      "proof.check": [
         "conformance.verify",
         "historical.check",
         "historical.reverse",
-        "conformance.mutations",
         "verifier.agreement",
         "differential.check",
         "dialyzer",
         "docs --warnings-as-errors",
-        "release.candidate"
+        "release.archive"
+      ],
+      quality: [
+        "edit.check",
+        "proof.setup",
+        "test --cover --seed 42",
+        "proof.check",
+        "conformance.mutations"
       ]
     ]
   end

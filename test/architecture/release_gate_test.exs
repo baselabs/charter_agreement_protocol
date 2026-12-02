@@ -124,29 +124,44 @@ defmodule CharterAgreementProtocol.Architecture.ReleaseGateTest do
     revision-only-receipt-profile-skip
   )
 
-  @minimum_quality_steps [
-    "hex.audit",
-    "deps.unlock --check-unused",
-    "deps.audit",
-    "currency.check",
-    "format --check-formatted",
-    "compile --warnings-as-errors",
-    "credo --strict",
-    "verifier.source",
-    "test --cover --seed 42",
-    "conformance.verify",
-    "historical.check",
-    "historical.reverse",
-    "conformance.mutations",
-    "verifier.agreement",
-    "differential.check",
-    "dialyzer",
-    "docs --warnings-as-errors",
-    "release.candidate"
-  ]
+  test "the covering and full quality aliases share the edit checks and proof setup" do
+    aliases = Mix.Project.config()[:aliases]
 
-  test "the quality alias carries the complete release gate in order" do
-    assert Mix.Project.config()[:aliases][:quality] == @minimum_quality_steps
+    assert aliases[:gate] == ["edit.check", "toolchain.check", "workflow.check", "history.check"]
+    assert aliases[:ci] == ["gate", "proof.setup", "test --seed 42"]
+
+    assert aliases[:quality] == [
+             "edit.check",
+             "proof.setup",
+             "test --cover --seed 42",
+             "proof.check",
+             "conformance.mutations"
+           ]
+
+    assert aliases[:"edit.check"] == [
+             "format --check-formatted",
+             "package.check",
+             "deps.get --check-locked",
+             "audit",
+             "currency.check",
+             "credo --strict"
+           ]
+
+    assert aliases[:audit] == ["hex.audit", "deps.unlock --check-unused", "deps.audit"]
+    assert aliases[:"proof.setup"] == ["compile --warnings-as-errors", "verifier.source"]
+
+    assert aliases[:"proof.check"] == [
+             "conformance.verify",
+             "historical.check",
+             "historical.reverse",
+             "verifier.agreement",
+             "differential.check",
+             "dialyzer",
+             "docs --warnings-as-errors",
+             "release.archive"
+           ]
+
+    assert aliases[:"release.candidate"] == ["package.check", "release.archive"]
   end
 
   test "a released compatibility row retains the census from its tagged index" do

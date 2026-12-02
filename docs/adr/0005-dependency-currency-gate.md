@@ -53,12 +53,10 @@ reason, and no check caught it. These failure modes shaped the check:
      hex.pm lookup or a missing lock file can never pass.
 
    It is an Elixir script, so it needs no POSIX shell.
-3. **Wiring.** The check runs inside `mix quality` as `currency.check`, after
-   `deps.audit` (the architecture test `ReleaseGateTest` pins the exact alias list),
-   and as its own CI step before the rest of the checks, so drift shows up as a named
-   failure rather than a line inside other output. `mix hex.audit` already runs first
-   in the same list, so known vulnerabilities are checked on every run and after every
-   dependency change.
+3. **Wiring.** Run dependency audits and currency checks before the compiled
+   proofs so a stale or vulnerable lock fails early. See
+   [Running the checks](../../CONTRIBUTING.md#running-the-checks) for the
+   commands that enforce this decision.
 4. **What the check catches.** It passes on a current lock with no drift rows. It
    fails, naming each row, when a dependency could be updated. It fails with
    "currency unverified ... no result table" when the hex.pm lookup fails. A missing

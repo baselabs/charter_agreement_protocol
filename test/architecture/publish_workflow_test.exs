@@ -127,7 +127,7 @@ defmodule PublishWorkflowTest do
     qualified = Map.fetch!(jobs, "qualified")
 
     assert qualified =~ ~r/^    needs: \[[^\n]*\bhex-qualification\b[^\n]*\]$/m
-    assert qualify =~ "timeout-minutes: 90 # no green run yet"
+    assert qualify =~ ~r/^    timeout-minutes: [1-9]\d* # Run \d+: slowest green /m
     assert qualify =~ "uses: #{@action}"
     assert qualify =~ @hex_version
     assert qualify =~ "operation: qualify"

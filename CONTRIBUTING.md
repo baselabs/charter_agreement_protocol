@@ -61,46 +61,46 @@ and the
 
 ## Running the checks
 
-```console
-$ mix test        # the test suite; builds the TypeScript verifier source if needed
-$ mix quality     # everything CI runs, in CI's order
-```
+`mix gate` runs before any compilation of CAP. It checks formatting, the
+Hex file declaration, locked dependencies and unused locks, dependency
+advisories and currency, source lint, the toolchain reader, workflow syntax
+and Git history for secrets. The GitHub-hosted gate uses the pinned tools
+and a full-history checkout.
 
-`mix quality` runs these steps in order and returns a failing status if a check
-fails. Mix may defer a test failure until the alias finishes; inspect the full output.
-`test/architecture/release_gate_test.exs` asserts this exact list, so a
-change to the alias in `mix.exs` changes that test too.
+`mix ci test/path/to/example_test.exs` runs the same gate, prepares the
+proof build and runs the selected ExUnit files or directories. For edits
+that change a separate proof, add its task using Mix's `do` syntax, such
+as `MIX_ENV=test mix do ci test/conformance + conformance.verify`. The covering
+command describes the checks for qualification on GitHub-hosted runners.
 
-| Step | What it proves |
+`mix quality` runs the complete Mix proof battery for one runtime.
+Qualification shares the build and pinned verifier source across parallel
+jobs in each of the two toolchain lanes declared in `.tool-versions`.
+ExUnit exports line coverage, and a separate job checks the 100% floor and
+retains the HTML report on failure. Each mutation shard checks its own
+scratch baseline before applying the mutation.
+
+| Proof | What it checks |
 | --- | --- |
-| `hex.audit` | no dependency is a retired Hex release |
-| `deps.unlock --check-unused` | the lock file holds no unused entries |
-| `deps.audit` | no dependency has a known security advisory |
-| `currency.check` | every dependency is on its latest resolvable version |
-| `format --check-formatted` | the code is formatted |
-| `compile --warnings-as-errors` | the code compiles with no warnings |
-| `credo --strict` | the code passes the strict lint rules |
-| `verifier.source` | `_build/verifier-source/` holds the pinned TypeScript verifier commit |
-| `test --cover --seed 42` | the suite passes with 100% coverage (test fixtures and the CLI excluded) |
+| `proof.setup` | CAP compiles without warnings and the pinned TypeScript verifier is available |
+| `test --cover --seed 42` | the suite passes and reaches 100% coverage (test fixtures and the CLI excluded) |
 | `conformance.verify` | the corpus passes, regenerates byte for byte, and `spec/requirements.md` matches the requirement map |
-| `historical.check` | every earlier release's corpus gives the same verdicts today, except listed, deliberate changes |
-| `conformance.mutations` | each named source mutation makes a test fail (see below) |
-| `verifier.agreement` | the Elixir and TypeScript verifiers produce byte-identical reports on the repository corpus and on the corpus inside a built package |
-| `differential.check` | both JSON decoders give identical results on freshly generated inputs |
+| `historical.check` | earlier release corpora produce the certified verdicts except for documented changes |
+| `historical.reverse` | the published verifier handles the current corpus according to the compatibility ledger |
+| `conformance.mutations` | each named mutation makes an assertion fail after its baseline passes |
+| `verifier.agreement` | both verifiers produce byte-identical reports on the repository and packaged corpora |
+| `differential.check` | both JSON decoders agree on freshly generated inputs |
 | `dialyzer` | the type specs are consistent |
-| `docs --warnings-as-errors` | the HexDocs build has no warnings: references to modules, functions and local pages resolve. It does not fetch external URLs or run examples; the doctests and `test/docs` run examples |
-| `release.candidate` | the package contents, release metadata and identity pins match the live code (see the [release runbook](#releasing)) |
+| `docs --warnings-as-errors` | the HexDocs build resolves its references without warnings |
+| `release.candidate` | the Hex declaration, archive, release metadata and identity pins agree |
 
 `verifier.agreement` and `differential.check` also run a deliberately broken
-copy of the TypeScript source and require the comparison to fail, so a
-comparison that can never fail is caught.
+copy of the TypeScript source and require the comparison to fail.
 
-CI runs `mix quality` on Linux with two exact toolchains: the primary lane
-reads `.tool-versions` (Elixir 1.20.3, OTP 29.0.3 and Node 24.21.0), and the
-compatibility lane pins Elixir 1.19.5, OTP 28.5.0.3 and Node 24.8.0. Every
-runtime install refuses version drift. Qualification starts only on `kci/**`
-pushes, including documentation changes. `qualified` requires every job to
-succeed before the maintainers' landing tool advances the default branch.
+Every runtime install refuses version drift. Qualification starts only on
+`kci/**` pushes, including documentation changes. `qualified` requires every
+job to succeed before the maintainers' landing tool advances the default
+branch.
 
 ## The pinned TypeScript verifier
 
@@ -228,7 +228,7 @@ way.
 
 To try a local change in a dependency such as `agent_blueprint_protocol`,
 point it at a local `path:` in your working tree. `mix quality` fails while
-it is there: `mix release.candidate` reads the dependency list from the
+it is there: `mix package.check` reads the dependency list from the
 working tree and rejects `path:` and `git:` dependencies. Switch it back
 before running the full check or committing.
 

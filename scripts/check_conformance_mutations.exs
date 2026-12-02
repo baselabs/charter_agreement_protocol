@@ -821,15 +821,38 @@ defmodule CharterAgreementProtocol.ConformanceMutationGate do
     "test"
   ]
 
-  def run do
-    # Baselines run in the repository itself, so one at a time and first; every mutation then
-    # runs in its own scratch copy, side by side, one per scheduler.
+  def run([]) do
+    run(["--baseline"])
+    verify_mutations!(@mutations)
+  end
+
+  def run(["--baseline"]) do
     @mutations
     |> Enum.uniq_by(& &1.command)
     |> Enum.each(&baseline_green!(&1.command))
+  end
 
-    parallel(@mutations, &run_mutation/1)
-    IO.puts("conformance mutation gate: ok mutations=#{length(@mutations)}")
+  def run(["--shard", shard]) do
+    with [index, count] <- String.split(shard, "/", parts: 2),
+         {index, ""} <- Integer.parse(index),
+         {count, ""} <- Integer.parse(count),
+         true <- index > 0 and index <= count and count <= length(@mutations) do
+      @mutations
+      |> Enum.drop(index - 1)
+      |> Enum.take_every(count)
+      |> verify_mutations!()
+    else
+      _ -> Mix.raise("invalid mutation shard: expected a one-based index/count")
+    end
+  end
+
+  def run(_args) do
+    Mix.raise("usage: mix conformance.mutations [--baseline | --shard INDEX/COUNT]")
+  end
+
+  defp verify_mutations!(mutations) do
+    parallel(mutations, &run_mutation/1)
+    IO.puts("conformance mutation gate: ok mutations=#{length(mutations)}")
   end
 
   defp parallel(items, fun) do
@@ -851,7 +874,6 @@ defmodule CharterAgreementProtocol.ConformanceMutationGate do
   end
 
   defp run_mutation(mutation) do
-    baseline_green!(mutation.command)
     scratch = SeededMutation.temporary!("mutation-#{mutation.name}")
 
     try do
@@ -864,7 +886,6 @@ defmodule CharterAgreementProtocol.ConformanceMutationGate do
       {output, status} =
         System.cmd(hd(mutation.command), tl(mutation.command),
           cd: scratch,
-          stderr_to_stdout: true,
           env: [{"MIX_ENV", "test"}, {"TMPDIR", private_tmp!(scratch)}]
         )
 
@@ -877,26 +898,19 @@ defmodule CharterAgreementProtocol.ConformanceMutationGate do
   end
 
   defp baseline_green!(command) do
-    key = {:baseline_green, command}
+    {output, status} =
+      System.cmd(hd(command), tl(command),
+        cd: @root,
+        env: [{"MIX_ENV", "test"}]
+      )
 
-    if :persistent_term.get(key, nil) != :ok do
-      {output, status} =
-        System.cmd(hd(command), tl(command),
-          cd: @root,
-          stderr_to_stdout: true,
-          env: [{"MIX_ENV", "test"}]
-        )
-
-      if status != 0, do: raise("baseline not green: #{Enum.join(command, " ")}\n#{output}")
-      :persistent_term.put(key, :ok)
-    end
+    if status != 0, do: raise("baseline not green: #{Enum.join(command, " ")}\n#{output}")
   end
 
   defp scratch_green!(command, scratch) do
     {output, status} =
       System.cmd(hd(command), tl(command),
         cd: scratch,
-        stderr_to_stdout: true,
         env: [{"MIX_ENV", "test"}, {"TMPDIR", private_tmp!(scratch)}]
       )
 
@@ -922,4 +936,4 @@ defmodule CharterAgreementProtocol.ConformanceMutationGate do
   end
 end
 
-CharterAgreementProtocol.ConformanceMutationGate.run()
+CharterAgreementProtocol.ConformanceMutationGate.run(System.argv())

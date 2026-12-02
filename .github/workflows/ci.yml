@@ -25,21 +25,33 @@ env:
   MIX_OS_CONCURRENCY_LOCK: "0"
 
 jobs:
-  toolchain:
-    name: Read runtime toolchains
+  gate:
     runs-on: ubuntu-24.04
-    timeout-minutes: 5 # Run 45120128986: slowest green 10s; under 2.5 minutes, so the 5-minute floor.
+    # The former jobs took up to 13s, 27s and 2m28s (runs 46738875672,
+    # 46707387607 and 46858374140). The old quality setup took 2m02s (run
+    # 46727362333). Use their 5m10s sum as a proxy, plus 4m50s.
+    timeout-minutes: 10
     outputs:
       quality_matrix: ${{ steps.matrix.outputs.quality_matrix }}
+      mutation_matrix: ${{ steps.matrix.outputs.mutation_matrix }}
+      limited_elixir: ${{ steps.limited.outputs.elixir }}
+      limited_otp: ${{ steps.limited.outputs.otp }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - &checkout
+        name: Check out source (full history)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Test the shared reader
-        run: scripts/toolchain.sh --self-test
+          fetch-depth: 0
+
       - name: Read defaults and compatibility lanes
         id: versions
         run: scripts/toolchain.sh .tool-versions >> "$GITHUB_OUTPUT"
+
+      - name: Read the capability-limited toolchain
+        id: limited
+        run: scripts/toolchain.sh ci/capability-limited/.tool-versions >> "$GITHUB_OUTPUT"
+
       - name: Compose the qualification matrix
         id: matrix
         env:
@@ -53,132 +65,41 @@ jobs:
           import json, os
           beam = [{"elixir": os.environ["ELIXIR"], "otp": os.environ["OTP"]}, *json.loads(os.environ["BEAM_LANES"])]
           nodes = [os.environ["NODE"], *json.loads(os.environ["NODE_LANES"])]
-          lanes = [{**pair, "node": node, "name": "pinned" if index == 0 else "floor"}
+          names = ["pinned", "floor"] + [f"floor-{n}" for n in range(2, len(beam))]
+          lanes = [{**pair, "node": node, "name": names[index]}
                    for index, (pair, node) in enumerate(zip(beam, nodes, strict=True))]
-          print("quality_matrix=" + json.dumps({"include": lanes}, separators=(",", ":")))
+          shards = [{**lane, "shard": f"{index}/4"} for lane in lanes for index in range(1, 5)]
+          for key, values in (("quality_matrix", lanes), ("mutation_matrix", shards)):
+              print(key + "=" + json.dumps({"include": values}, separators=(",", ":")))
           PYTHON
-
-  workflow-syntax:
-    timeout-minutes: 5 # Run 44109165258: slowest green 28s; under 2.5 minutes, so the 5-minute floor.
-    name: Workflow syntax
-    runs-on: ubuntu-24.04
-    steps:
-      - name: Check out source
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Read runtime versions
-        id: toolchain
-        run: scripts/toolchain.sh .tool-versions >> "$GITHUB_OUTPUT"
-
-      - name: Set up Go
-        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version: ${{ steps.toolchain.outputs.golang }}
-          cache: false
-
-      - name: Refuse Go runtime drift
-        env:
-          EXPECTED_GO: ${{ steps.toolchain.outputs.golang }}
-        run: scripts/toolchain.sh --installed "golang=$EXPECTED_GO"
-
-      # actionlint pinned to its release commit for v1.7.12, verified first-hand
-      # against the rhysd/actionlint tags API. `go run` fetches the module by
-      # commit, content-addressed through the Go checksum database.
-      - name: Run actionlint
-        run: go run github.com/rhysd/actionlint/cmd/actionlint@914e7df21a07ef503a81201c76d2b11c789d3fca
-
-  secret-scan:
-    timeout-minutes: 5 # Run 42637256629: slowest green 50s; under 2.5 minutes, so the 5-minute floor.
-    name: Secret scan
-    runs-on: ubuntu-24.04
-    steps:
-      # Full history: the standing historical differential gate reads the
-      # frozen certified corpora by tag (git show v0.1.0:priv/conformance/...),
-      # which a shallow clone cannot resolve.
-      - name: Check out source (full history)
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          fetch-depth: 0
-
-      - name: Read runtime versions
-        id: toolchain
-        run: scripts/toolchain.sh .tool-versions >> "$GITHUB_OUTPUT"
-
-      - name: Set up Go
-        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version: ${{ steps.toolchain.outputs.golang }}
-          cache: false
-
-      - name: Refuse Go runtime drift
-        env:
-          EXPECTED_GO: ${{ steps.toolchain.outputs.golang }}
-        run: scripts/toolchain.sh --installed "golang=$EXPECTED_GO"
-
-      # gitleaks pinned to its release commit for v8.30.1, verified first-hand
-      # against the gitleaks/gitleaks tags API. `go run` fetches the module by
-      # commit, content-addressed through the Go checksum database. Scans the
-      # complete commit history, not just the head tree.
-      - name: Run gitleaks over full history
-        run: go run github.com/zricethezav/gitleaks/v8@83d9cd684c87d95d656c1458ef04895a7f1cbd8e git --config .gitleaks.toml --redact --no-banner
-
-  quality:
-    needs: toolchain
-    timeout-minutes: 37 # Run 38519279880: slowest green 18m26s; doubled, rounded up.
-    name: Complete quality gate
-    # The revision-3 corpus needs a linked OpenSSL >= 3.5: FIPS 204 (ML-DSA)
-    # reached OpenSSL in 3.5.0, bob's OTP builds dynamically link the distro
-    # libcrypto.so.3 with nothing bundled, and ubuntu-24.04 ships OpenSSL
-    # 3.0.x, which cannot generate or verify ML-DSA keys at all (EVP
-    # "Bad key type"; the corpus fail-closes every ML-DSA verdict as
-    # signature_invalid). ubuntu-26.04 ships OpenSSL 3.5.x, and setup-beam
-    # resolves the matching bob build per distro, so both matrix legs keep
-    # their pinned OTP/Elixir versions.
-    runs-on: ubuntu-26.04
-    strategy:
-      fail-fast: false
-      matrix: ${{ fromJSON(needs.toolchain.outputs.quality_matrix) }}
-
-    steps:
-      - name: Check out source (full history)
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          fetch-depth: 0
-
-      - name: Read runtime versions
-        id: toolchain
-        run: scripts/toolchain.sh .tool-versions >> "$GITHUB_OUTPUT"
-
-      - name: Set up Node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: ${{ matrix.node }}
-          package-manager-cache: false
-
-      - name: Refuse Node runtime drift
-        env:
-          EXPECTED_NODE: ${{ matrix.node }}
-        run: scripts/toolchain.sh --installed "nodejs=$EXPECTED_NODE"
 
       - name: Set up BEAM
         uses: erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124 # v1.24.1
         with:
-          elixir-version: ${{ matrix.elixir }}
-          otp-version: ${{ matrix.otp }}
+          elixir-version: ${{ steps.versions.outputs.elixir }}
+          otp-version: ${{ steps.versions.outputs.otp }}
           version-type: strict
           install-hex: false
 
       - name: Refuse BEAM runtime drift
         env:
-          EXPECTED_ELIXIR: ${{ matrix.elixir }}
-          EXPECTED_OTP: ${{ matrix.otp }}
+          EXPECTED_ELIXIR: ${{ steps.versions.outputs.elixir }}
+          EXPECTED_OTP: ${{ steps.versions.outputs.otp }}
         run: scripts/toolchain.sh --installed "elixir=$EXPECTED_ELIXIR" "erlang=$EXPECTED_OTP"
 
-      - name: Install the Hex client pinned by the release action
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: ${{ steps.versions.outputs.golang }}
+          cache: false
+
+      - name: Refuse Go runtime drift
+        env:
+          EXPECTED_GO: ${{ steps.versions.outputs.golang }}
+        run: scripts/toolchain.sh --installed "golang=$EXPECTED_GO"
+
+      - &hex
+        name: Install the Hex client pinned by the release action
         working-directory: ${{ runner.temp }}
         run: |
           version="$(curl -fsSL 'https://raw.githubusercontent.com/baselabs/.github/654fcd0ef63daf8e3f79dfeb4ca900adffd0d4e2/.github/actions/hex-publish/hex-version')"
@@ -186,23 +107,206 @@ jobs:
           test ! -e mix.exs
           mix local.hex "$version" --force
 
-      - name: Install dependencies
-        run: mix deps.get --check-locked
+      - name: Check format, package declaration, dependencies, workflows and history
+        run: mix gate
 
-      # The currency gate also runs inside `mix quality` below; this explicit
-      # step names resolvable drift as its own CI failure so a stale lock is
-      # not buried in the battery output. Runs on every lane's native shell —
-      # the gate itself is an Elixir script with no POSIX dependency.
-      - name: Check dependency currency
-        run: mix currency.check
+      - name: Save the checked dependency sources
+        run: tar -cf "$RUNNER_TEMP/dependencies.tar" deps
 
-      - name: Run complete quality gate
-        run: mix quality
+      - name: Pass checked dependency sources to the builds
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: checked-dependencies
+          path: ${{ runner.temp }}/dependencies.tar
+          if-no-files-found: error
+          retention-days: 1
+
+  build:
+    needs: gate
+    name: Build for proofs (${{ matrix.name }})
+    # Run 46727362333: slowest setup and compile through test start was 2m02s;
+    # the 5-minute floor includes the dependency and build artifact transfers.
+    timeout-minutes: 5
+    # Both lanes need a runtime linked to OpenSSL >= 3.5 for ML-DSA.
+    runs-on: ubuntu-26.04
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix: ${{ fromJSON(needs.gate.outputs.quality_matrix) }}
+    env:
+      MIX_ENV: test
+    steps:
+      - *checkout
+      - &node
+        name: Set up Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ matrix.node }}
+          package-manager-cache: false
+      - &node_drift
+        name: Refuse Node runtime drift
+        env:
+          EXPECTED_NODE: ${{ matrix.node }}
+        run: scripts/toolchain.sh --installed "nodejs=$EXPECTED_NODE"
+      - &beam
+        name: Set up BEAM
+        uses: erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124 # v1.24.1
+        with:
+          elixir-version: ${{ matrix.elixir }}
+          otp-version: ${{ matrix.otp }}
+          version-type: strict
+          install-hex: false
+      - &beam_drift
+        name: Refuse BEAM runtime drift
+        env:
+          EXPECTED_ELIXIR: ${{ matrix.elixir }}
+          EXPECTED_OTP: ${{ matrix.otp }}
+        run: scripts/toolchain.sh --installed "elixir=$EXPECTED_ELIXIR" "erlang=$EXPECTED_OTP"
+      - *hex
+      - &dependencies
+        name: Download checked dependency sources
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          name: checked-dependencies
+          path: ${{ runner.temp }}
+      - &unpack_dependencies
+        name: Restore checked dependency sources
+        run: tar -xf "$RUNNER_TEMP/dependencies.tar"
+
+      - name: Compile and materialize the pinned verifier
+        run: mix proof.setup
+
+      - name: Package the lane build
+        run: tar -cf "$RUNNER_TEMP/build.tar" deps _build
+
+      - name: Pass the lane build to the proofs
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: proof-build-${{ matrix.name }}
+          path: ${{ runner.temp }}/build.tar
+          if-no-files-found: error
+          retention-days: 1
+
+  test:
+    needs: [gate, build]
+    name: ExUnit (${{ matrix.name }})
+    # Run 46727362333: slowest coverage instrumentation and ExUnit was 1m57s;
+    # the 5-minute floor includes runtime setup and artifact transfers.
+    timeout-minutes: 5
+    runs-on: ubuntu-26.04
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix: ${{ fromJSON(needs.gate.outputs.quality_matrix) }}
+    outputs:
+      quality_matrix: ${{ needs.gate.outputs.quality_matrix }}
+    steps:
+      - *checkout
+      - *node
+      - *node_drift
+      - *beam
+      - *beam_drift
+      - *hex
+      - &download_build
+        name: Download the lane build
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          name: proof-build-${{ matrix.name }}
+          path: ${{ runner.temp }}
+      - &unpack_build
+        name: Restore the lane build
+        run: tar -xf "$RUNNER_TEMP/build.tar"
+
+      - name: Run ExUnit and export coverage
+        env:
+          LANE: ${{ matrix.name }}
+        run: mix test --no-compile --cover --seed 42 --export-coverage "$LANE"
+
+      - name: Pass coverage data to the floor assertion
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage-data-${{ matrix.name }}
+          path: cover/${{ matrix.name }}.coverdata
+          if-no-files-found: error
+          retention-days: 1
+
+  coverage:
+    needs: test
+    name: Coverage floor (${{ matrix.name }})
+    # Run 46727362333: the former coverage report and floor took under 1s;
+    # the 5-minute floor includes setup and artifact transfers.
+    timeout-minutes: 5
+    runs-on: ubuntu-26.04
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix: ${{ fromJSON(needs.test.outputs.quality_matrix) }}
+    steps:
+      - *checkout
+      - *beam
+      - *beam_drift
+      - *hex
+      - *download_build
+      - *unpack_build
+
+      - name: Download coverage data
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          name: coverage-data-${{ matrix.name }}
+          path: cover
+
+      - name: Assert the coverage floor and render the HTML report
+        id: coverage
+        env:
+          LANE: ${{ matrix.name }}
+          MIX_ENV: test
+        run: |
+          test -s "cover/$LANE.coverdata"
+          mix 'do' compile --no-compile + test.coverage
+
+      - name: Keep the coverage report when the floor fails
+        if: ${{ failure() && steps.coverage.outcome == 'failure' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ matrix.name == 'pinned' && 'coverage-report' || format('coverage-report-{0}', matrix.name) }}
+          path: cover/*.html
+          if-no-files-found: ignore
+          retention-days: 7
+
+  quality:
+    needs: [gate, build]
+    name: Conformance and release proofs (${{ matrix.name }})
+    # Run 46727362333: the proof sections plus time through the first
+    # mutation result took 6m18s. Use that bound plus 6m42s for transfers
+    # and variation.
+    timeout-minutes: 13
+    runs-on: ubuntu-26.04
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix: ${{ fromJSON(needs.gate.outputs.quality_matrix) }}
+    env:
+      MIX_ENV: test
+    steps:
+      - *checkout
+      - *node
+      - *node_drift
+      - *beam
+      - *beam_drift
+      - *hex
+      - *download_build
+      - *unpack_build
+
+      - name: Run conformance, analysis and release proofs
+        run: mix proof.check
+
+      - name: Verify the distinct unmodified mutation commands
+        run: mix conformance.mutations --baseline
 
       # The generators own priv/conformance, spec/requirements.md,
       # priv/release-metadata.json and .release-archive.sha256, and their
       # output is committed. Nothing compiles outside CI for this repository, so
-      # the pinned lane reruns them after the gate (the gate's byte comparison
+      # the pinned lane reruns them after the proofs (the proof's byte comparison
       # stays against the committed files) and keeps the exact output for the
       # change that moved a generator to commit. Release metadata is recorded
       # last: it covers the corpus index, the specification tree and the
@@ -229,16 +333,35 @@ jobs:
             .release-archive.sha256
           retention-days: 7
 
-      # The coverage gate requires 100 percent and nothing compiles outside CI,
-      # so a failing gate keeps the per-line HTML report for the fix.
-      - name: Keep the coverage report
-        if: ${{ failure() && matrix.name == 'pinned' }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: coverage-report
-          path: cover
-          if-no-files-found: ignore
-          retention-days: 7
+  mutations:
+    needs: [gate, build]
+    name: Conformance mutations (${{ matrix.lane.name }}, ${{ matrix.shard }})
+    # Run 46727362333: the unsharded sweep including baselines took 19m57s.
+    # Use its whole measured duration plus 10m03s as the initial shard bound.
+    timeout-minutes: 30
+    runs-on: ubuntu-26.04
+    strategy:
+      fail-fast: false
+      # At most 14 hosted jobs after build: 8 mutation shards, 2 quality,
+      # 2 ExUnit or coverage, and the two independent qualification lanes.
+      max-parallel: 8
+      matrix: ${{ fromJSON(needs.gate.outputs.mutation_matrix) }}
+    env:
+      MIX_ENV: test
+    steps:
+      - *checkout
+      - *node
+      - *node_drift
+      - *beam
+      - *beam_drift
+      - *hex
+      - *download_build
+      - *unpack_build
+
+      - name: Run the mutation shard
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: mix conformance.mutations --shard "$SHARD"
 
   # The capability-limited lane: the honest-failure evidence for substrates
   # that cannot verify ML-DSA. Ubuntu 24.04 ships OpenSSL 3.0.x, where the
@@ -249,7 +372,8 @@ jobs:
   # deliberately always green; it is the evidence-model home for substrate-
   # only requirements (documentation/reference/error-codes.md).
   capability-limited:
-    timeout-minutes: 5 # Run 42637256629: slowest green 1m40s; under 2.5 minutes, so the 5-minute floor.
+    needs: gate
+    timeout-minutes: 5 # Run 45864176548: slowest green 1m47s; 5-minute floor.
     name: Capability-limited substrate
     runs-on: ubuntu-24.04
     steps:
@@ -258,34 +382,23 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Read runtime versions
-        id: toolchain
-        run: scripts/toolchain.sh ci/capability-limited/.tool-versions >> "$GITHUB_OUTPUT"
-
       - name: Set up BEAM
         uses: erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124 # v1.24.1
         with:
-          elixir-version: ${{ steps.toolchain.outputs.elixir }}
-          otp-version: ${{ steps.toolchain.outputs.otp }}
+          elixir-version: ${{ needs.gate.outputs.limited_elixir }}
+          otp-version: ${{ needs.gate.outputs.limited_otp }}
           version-type: strict
           install-hex: false
 
       - name: Refuse BEAM runtime drift
         env:
-          EXPECTED_ELIXIR: ${{ steps.toolchain.outputs.elixir }}
-          EXPECTED_OTP: ${{ steps.toolchain.outputs.otp }}
+          EXPECTED_ELIXIR: ${{ needs.gate.outputs.limited_elixir }}
+          EXPECTED_OTP: ${{ needs.gate.outputs.limited_otp }}
         run: scripts/toolchain.sh --installed "elixir=$EXPECTED_ELIXIR" "erlang=$EXPECTED_OTP"
 
-      - name: Install the Hex client pinned by the release action
-        working-directory: ${{ runner.temp }}
-        run: |
-          version="$(curl -fsSL 'https://raw.githubusercontent.com/baselabs/.github/654fcd0ef63daf8e3f79dfeb4ca900adffd0d4e2/.github/actions/hex-publish/hex-version')"
-          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
-          test ! -e mix.exs
-          mix local.hex "$version" --force
-
-      - name: Install dependencies
-        run: mix deps.get --check-locked
+      - *hex
+      - *dependencies
+      - *unpack_dependencies
 
       - name: Report runtime capabilities
         run: |
@@ -310,9 +423,10 @@ jobs:
         run: mix test test/charter_agreement_protocol/capability_lane_test.exs test/charter_agreement_protocol/capability_provider_test.exs
 
   hex-qualification:
+    needs: gate
     name: Qualify Hex archives
     runs-on: ubuntu-26.04
-    timeout-minutes: 90 # no green run yet
+    timeout-minutes: 5 # Run 46137881277: slowest green 1m12s; 5-minute floor.
     permissions:
       contents: read
     steps:
@@ -349,9 +463,9 @@ jobs:
 
   qualified:
     if: always()
-    needs: [toolchain, workflow-syntax, secret-scan, quality, capability-limited, hex-qualification]
+    needs: [gate, build, test, coverage, quality, mutations, capability-limited, hex-qualification]
     runs-on: ubuntu-24.04
-    timeout-minutes: 5 # Run 44197731920: slowest green 2s; under 2.5 minutes, so the 5-minute floor.
+    timeout-minutes: 5 # Run 46577838986: slowest green 6s; 5-minute floor.
     steps:
       - name: Require every qualification job to succeed
         env:

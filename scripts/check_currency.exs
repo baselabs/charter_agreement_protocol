@@ -2,8 +2,7 @@
 #
 # Contract: runs in the caller's working directory — this script never
 # changes directories; point it at a checkout by invoking from there
-# (`mix currency.check`, or `mix run --no-start scripts/check_currency.exs`
-# from the project root).
+# (`mix currency.check` from the project root).
 #
 # Classification is on the rendered hex.outdated table, never on the
 # command's exit code: `mix hex.outdated` exits nonzero both on drift and on
