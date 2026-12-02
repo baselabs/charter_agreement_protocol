@@ -19,7 +19,6 @@ defmodule CharterAgreementProtocol.PackageGate do
     declaration =
       @root |> Path.join(".github/hex-packages.json") |> File.read!() |> JSON.decode!()
 
-
     with %{^name => entry} when map_size(declaration) == 1 <- declaration,
          %{"app" => ^app, "directory" => ".", "files" => files, "requirements" => reqs} <- entry,
          true <- reqs == %{} and is_list(files) do
