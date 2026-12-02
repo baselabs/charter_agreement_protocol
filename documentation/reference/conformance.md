@@ -42,11 +42,11 @@ is the one place in the guides where they are recorded.
 
 | Identity | Value |
 |---|---|
-| Corpus digest | `sha-256:eWGwbDUdRFLQsYURpl0pvNVISMMPMFYj4cY-UdISEJE` |
-| Index SHA-256 (base64url) | `6z-ggkVWzR8pA9hDlUuvkERUMvBuC4P0CmycSk4fLXs` |
+| Corpus digest | `sha-256:ATJJwOEiK-53ZZTsEzeEF3VKxU2rCQeFA48rl12kLO8` |
+| Index SHA-256 (base64url) | `fGRe4FhRXTkWdYmzTLmDKhwK1sfedcXH4bnV_c99J2E` |
 | Extension registry digest | `sha-256:u754joyHGcLCTm1LYV2s6eHauUUdDfJDwwyhbAbxvzc` |
 | Specification digest | `sha-256:KKm3oULrP_sZa0Ue5vHnv8kTs79P1NGaQQy6IPG1SD8` |
-| Cases | 932, in 18 case files |
+| Cases | 946, in 19 case files |
 
 The [TypeScript source pin](../../priv/verifier-source.json) selects the
 verifier that CI runs against every case.
