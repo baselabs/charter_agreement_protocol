@@ -27,10 +27,10 @@ env:
 jobs:
   gate:
     runs-on: ubuntu-24.04
-    # The former jobs took up to 13s, 27s and 2m28s (runs 46738875672,
-    # 46707387607 and 46858374140). The old quality setup took 2m02s (run
-    # 46727362333). Use their 5m10s sum as a proxy, plus 4m50s.
-    timeout-minutes: 10
+    env:
+      GATE_CLASS: edit-computable
+    # Run 46947465956: slowest green 2m49s, no cache; doubled, rounded up.
+    timeout-minutes: 6
     outputs:
       quality_matrix: ${{ steps.matrix.outputs.quality_matrix }}
       mutation_matrix: ${{ steps.matrix.outputs.mutation_matrix }}
@@ -124,8 +124,7 @@ jobs:
   build:
     needs: gate
     name: Build for proofs (${{ matrix.name }})
-    # Run 46727362333: slowest setup and compile through test start was 2m02s;
-    # the 5-minute floor includes the dependency and build artifact transfers.
+    # Run 46947465956: slowest green 1m01s, no cache; 5-minute floor.
     timeout-minutes: 5
     # Both lanes need a runtime linked to OpenSSL >= 3.5 for ML-DSA.
     runs-on: ubuntu-26.04
@@ -190,8 +189,7 @@ jobs:
   test:
     needs: [gate, build]
     name: ExUnit (${{ matrix.name }})
-    # Run 46727362333: slowest coverage instrumentation and ExUnit was 1m57s;
-    # the 5-minute floor includes runtime setup and artifact transfers.
+    # Run 46947465956: slowest green 2m14s, no cache; 5-minute floor.
     timeout-minutes: 5
     runs-on: ubuntu-26.04
     strategy:
@@ -233,8 +231,7 @@ jobs:
   coverage:
     needs: test
     name: Coverage floor (${{ matrix.name }})
-    # Run 46727362333: the former coverage report and floor took under 1s;
-    # the 5-minute floor includes setup and artifact transfers.
+    # Run 46947465956: slowest green 19s, no cache; 5-minute floor.
     timeout-minutes: 5
     runs-on: ubuntu-26.04
     strategy:
@@ -276,10 +273,8 @@ jobs:
   quality:
     needs: [gate, build]
     name: Conformance and release proofs (${{ matrix.name }})
-    # Run 46727362333: the proof sections plus time through the first
-    # mutation result took 6m18s. Use that bound plus 6m42s for transfers
-    # and variation.
-    timeout-minutes: 13
+    # Run 46947465956: slowest green 5m57s, no cache; doubled, rounded up.
+    timeout-minutes: 12
     runs-on: ubuntu-26.04
     strategy:
       fail-fast: false
@@ -336,9 +331,8 @@ jobs:
   mutations:
     needs: [gate, build]
     name: Conformance mutations (${{ matrix.name }}, ${{ matrix.shard }})
-    # Run 46727362333: the unsharded sweep including baselines took 19m57s.
-    # Use its whole measured duration plus 10m03s as the initial shard bound.
-    timeout-minutes: 30
+    # Run 46947465956: slowest green shard 5m34s, no cache; doubled, rounded up.
+    timeout-minutes: 12
     runs-on: ubuntu-26.04
     strategy:
       fail-fast: false
@@ -373,7 +367,7 @@ jobs:
   # only requirements (documentation/reference/error-codes.md).
   capability-limited:
     needs: gate
-    timeout-minutes: 5 # Run 45864176548: slowest green 1m47s; 5-minute floor.
+    timeout-minutes: 5 # Run 46947465956: slowest green 1m32s; 5-minute floor.
     name: Capability-limited substrate
     runs-on: ubuntu-24.04
     steps:
@@ -426,7 +420,7 @@ jobs:
     needs: gate
     name: Qualify Hex archives
     runs-on: ubuntu-26.04
-    timeout-minutes: 5 # Run 46137881277: slowest green 1m12s; 5-minute floor.
+    timeout-minutes: 5 # Run 46947465956: slowest green 1m00s; 5-minute floor.
     permissions:
       contents: read
     steps:
