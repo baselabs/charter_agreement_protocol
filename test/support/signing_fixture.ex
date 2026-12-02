@@ -1,6 +1,7 @@
 defmodule CharterAgreementProtocol.SigningFixture do
   @moduledoc false
   alias CharterAgreementProtocol, as: CAP
+
   alias CharterAgreementProtocol.{
     AcceptanceFixture,
     ArtifactSet,

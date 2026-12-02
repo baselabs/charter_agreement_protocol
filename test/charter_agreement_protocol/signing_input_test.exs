@@ -754,6 +754,7 @@ defmodule CharterAgreementProtocol.SigningInputTest do
     signature = :crypto.sign(key_algorithm, :none, input.message, {:expandedkey, private})
     assert byte_size(signature) == signature_bytes
     assert {:ok, compact} = CharterAgreementProtocol.assemble_compact(input, signature)
+
     assert {:ok, decoded} =
              CharterAgreementProtocol.decode_party_descriptor(compact, Limits.default())
 
