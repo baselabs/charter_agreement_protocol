@@ -3264,7 +3264,7 @@ defmodule CharterAgreementProtocol.ReleaseIdentity do
   @verification_contract_release %{
     package_versions: ["2.0.0"],
     verification_semantics: 8,
-    census_digest: @receipt_release.census_digest,
+    census_digest: "sha-256:eWGwbDUdRFLQsYURpl0pvNVISMMPMFYj4cY-UdISEJE",
     protocol_revisions: [1, 2, 3, 8, 9],
     transitions: @retained_transitions ++ @verification_contract_transitions
   }
