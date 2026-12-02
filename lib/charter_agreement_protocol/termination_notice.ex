@@ -127,7 +127,14 @@ defmodule CharterAgreementProtocol.TerminationNotice do
           {:ok, TerminationFacts.t()} | {:error, Error.t()}
   @spec verify(term(), CharterRevision.t(), DescriptorChain.t(), Limits.t(), Profile.t()) ::
           {:ok, TerminationFacts.t()} | {:error, Error.t()}
-  @spec verify(term(), CharterRevision.t(), DescriptorChain.t(), Limits.t(), Profile.t(), keyword()) ::
+  @spec verify(
+          term(),
+          CharterRevision.t(),
+          DescriptorChain.t(),
+          Limits.t(),
+          Profile.t(),
+          keyword()
+        ) ::
           {:ok, TerminationFacts.t()} | {:error, Error.t()}
   def verify(compact, revision, chain, limits, profile \\ Profile.full(), options \\ [])
 
@@ -151,7 +158,8 @@ defmodule CharterAgreementProtocol.TerminationNotice do
 
       true ->
         with {:ok, observed_at} <- Timestamp.observation(options),
-             {:ok, facts} <- do_verify(compact, supplied_revision, supplied_chain, limits, profile) do
+             {:ok, facts} <-
+               do_verify(compact, supplied_revision, supplied_chain, limits, profile) do
           ordering = Timestamp.issuer_time_ordering(facts.effective_at, observed_at)
           {:ok, %{facts | issuer_time_ordering: ordering}}
         end

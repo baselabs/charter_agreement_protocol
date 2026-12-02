@@ -43,8 +43,9 @@ defmodule CharterAgreementProtocol.DescriptorChainTest do
     assert prefix.branch_id == nil
 
     assert Enum.all?(branches, fn facts ->
-      facts.descriptor_position == :contested and facts.branch_id == facts.descriptor_digest
-    end)
+             facts.descriptor_position == :contested and
+               facts.branch_id == facts.descriptor_digest
+           end)
   end
 
   test "rejects disconnected, duplicate, and empty views without hiding input failures" do

@@ -696,6 +696,8 @@ defmodule CharterAgreementProtocol.Receipt do
   defp claims_error,
     do: {:error, Error.new(:receipt_claims_mismatch, ["receipt", "claims"])}
 
-  defp signature_unverifiable, do: {:error, Error.new(:signature_unverifiable, ["receipt", "context"])}
+  defp signature_unverifiable,
+    do: {:error, Error.new(:signature_unverifiable, ["receipt", "context"])}
+
   defp invalid_type, do: {:error, Error.new(:invalid_type, ["receipt"])}
 end

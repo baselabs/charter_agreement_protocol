@@ -64,23 +64,38 @@ defmodule CharterAgreementProtocol.VerificationContractCorpus do
     publication_text = canonical(publication)
 
     [
-      row("descriptor-possession-opens-promise", "party_descriptor.verify", "valid",
+      row(
+        "descriptor-possession-opens-promise",
+        "party_descriptor.verify",
+        "valid",
         %{"compact" => successor, "predecessor_compacts" => [genesis_compact]},
         valid(%{"descriptor_digest" => next, "party_id" => genesis, "descriptor_number" => 2})
       ),
-      row("descriptor-possession-binds-claims", "party_descriptor.verify", "signature_invalid",
+      row(
+        "descriptor-possession-binds-claims",
+        "party_descriptor.verify",
+        "signature_invalid",
         %{"compact" => changed, "predecessor_compacts" => [genesis_compact]},
         invalid("descriptor_possession_invalid")
       ),
-      row("descriptor-possession-no-downgrade", "descriptor_chain.verify", "chain_invalid",
+      row(
+        "descriptor-possession-no-downgrade",
+        "descriptor_chain.verify",
+        "chain_invalid",
         %{"compacts" => [downgraded, successor, genesis_compact]},
         invalid("descriptor_revision_downgrade")
       ),
-      row("descriptor-checkpoint-missing", "descriptor_chain.verify", "chain_invalid",
+      row(
+        "descriptor-checkpoint-missing",
+        "descriptor_chain.verify",
+        "chain_invalid",
         %{"compacts" => [genesis_compact], "descriptor_checkpoint" => next},
         invalid("descriptor_checkpoint_mismatch")
       ),
-      row("descriptor-publication-possession-history", "descriptor_publication.verify", "valid",
+      row(
+        "descriptor-publication-possession-history",
+        "descriptor_publication.verify",
+        "valid",
         %{"text" => publication_text, "party_id" => genesis, "descriptor_checkpoint" => genesis},
         valid(%{
           "publication_digest" => digest(publication, :descriptor_publication_content),
@@ -90,11 +105,17 @@ defmodule CharterAgreementProtocol.VerificationContractCorpus do
           "commitment_status" => "opened"
         })
       ),
-      row("descriptor-publication-party-pin-mismatch", "descriptor_publication.verify", "invalid_constraint",
+      row(
+        "descriptor-publication-party-pin-mismatch",
+        "descriptor_publication.verify",
+        "invalid_constraint",
         %{"text" => publication_text, "party_id" => @different},
         invalid("descriptor_party_mismatch")
       ),
-      row("descriptor-publication-legacy-wrapper-refused", "descriptor_publication.verify", "invalid_constraint",
+      row(
+        "descriptor-publication-legacy-wrapper-refused",
+        "descriptor_publication.verify",
+        "invalid_constraint",
         %{"text" => canonical(%{publication | "protocol_revision" => 8})},
         invalid("descriptor_publication_invalid")
       )
@@ -111,9 +132,14 @@ defmodule CharterAgreementProtocol.VerificationContractCorpus do
   def project(%{"surface" => "receipt.verify", "expect" => %{"output" => output}} = row) do
     named =
       case row["id"] do
-        "receipt-hidden-sibling-conflict" -> "absent_at_or_below_head"
-        "receipt-partial-view-missing-acceptance" -> "proposed"
-        _other -> if output["deployment_digest_matched"], do: "accepted", else: "absent_above_head"
+        "receipt-hidden-sibling-conflict" ->
+          "absent_at_or_below_head"
+
+        "receipt-partial-view-missing-acceptance" ->
+          "proposed"
+
+        _other ->
+          if output["deployment_digest_matched"], do: "accepted", else: "absent_above_head"
       end
 
     fork? =
@@ -133,7 +159,12 @@ defmodule CharterAgreementProtocol.VerificationContractCorpus do
   def project(%{"id" => "signing-bare-revision-receipt"} = row),
     do: Map.put(row, "expect", invalid("signing_refused"))
 
-  def project(%{"surface" => "descriptor_chain.verify", "expect" => %{"output" => %{"topology" => "forked"} = output}} = row) do
+  def project(
+        %{
+          "surface" => "descriptor_chain.verify",
+          "expect" => %{"output" => %{"topology" => "forked"} = output}
+        } = row
+      ) do
     [genesis | _successors] = row["input"]["compacts"]
     [_header, payload, _signature] = String.split(genesis, ".")
     {:ok, payload} = Base64Url.decode(payload)
@@ -163,7 +194,10 @@ defmodule CharterAgreementProtocol.VerificationContractCorpus do
       |> put_in(["expect", "output", "issuer_time_ordering"], "before")
 
     [
-      row("receipt-claims-decode", "receipt.decode", "valid",
+      row(
+        "receipt-claims-decode",
+        "receipt.decode",
+        "valid",
         %{"compact" => compact},
         valid(%{
           "receipt_digest" => output["receipt_digest"],
@@ -172,7 +206,10 @@ defmodule CharterAgreementProtocol.VerificationContractCorpus do
           "envelope_digest" => :compact_envelope |> Digest.hash(compact) |> Digest.to_tagged()
         })
       ),
-      row("receipt-claims-decode-framing", "receipt.decode", "invalid_encoding",
+      row(
+        "receipt-claims-decode-framing",
+        "receipt.decode",
+        "invalid_encoding",
         %{"compact" => "invalid"},
         invalid("compact_invalid")
       ),
@@ -184,11 +221,17 @@ defmodule CharterAgreementProtocol.VerificationContractCorpus do
     sample = Enum.find(rows, &(&1["id"] == "chain-dual-acceptance-valid"))
 
     [
-      row("chain-expect-head-mismatch", "chain.verify", "chain_invalid",
+      row(
+        "chain-expect-head-mismatch",
+        "chain.verify",
+        "chain_invalid",
         Map.put(sample["input"], "expect", %{"head_digest" => @different}),
         invalid("chain_head_mismatch")
       ),
-      row("chain-expect-minimum-mismatch", "chain.verify", "chain_invalid",
+      row(
+        "chain-expect-minimum-mismatch",
+        "chain.verify",
+        "chain_invalid",
         Map.put(sample["input"], "expect", %{"min_revision_number" => 2}),
         invalid("chain_revision_below_minimum")
       )
@@ -235,7 +278,13 @@ defmodule CharterAgreementProtocol.VerificationContractCorpus do
   defp digest(value, domain), do: domain |> Digest.hash(canonical(value)) |> Digest.to_tagged()
 
   defp row(id, surface, class, input, expect),
-    do: %{"id" => id, "surface" => surface, "class" => class, "input" => input, "expect" => expect}
+    do: %{
+      "id" => id,
+      "surface" => surface,
+      "class" => class,
+      "input" => input,
+      "expect" => expect
+    }
 
   defp valid(output), do: %{"status" => "valid", "output" => output}
   defp invalid(code), do: %{"status" => "invalid", "error_code" => code}

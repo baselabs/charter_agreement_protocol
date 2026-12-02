@@ -114,7 +114,8 @@ defmodule CharterAgreementProtocol.SigningOracleTest do
                   _signature_step ->
                     if Enum.any?(eligible, &(elem(&1, 0) == public)),
                       do: assert(match?({:ok, %{key: :matched}}, prepared)),
-                      else: assert(match?({:error, %Error{code: :signing_key_mismatch}}, prepared))
+                      else:
+                        assert(match?({:error, %Error{code: :signing_key_mismatch}}, prepared))
                 end
               end
           end

@@ -1110,8 +1110,18 @@ defmodule CharterAgreementProtocol.Conformance.CorpusTest do
       actual =
         with :ok <- Profile.check(case_profile(input)),
              {:ok, context} <- receipt_context(input, case_limits(input)) do
-          options = if Map.has_key?(input, "observed_at"), do: [observed_at: input["observed_at"]], else: []
-          Receipt.verify(input["compact"], context, case_limits(input), case_profile(input), options)
+          options =
+            if Map.has_key?(input, "observed_at"),
+              do: [observed_at: input["observed_at"]],
+              else: []
+
+          Receipt.verify(
+            input["compact"],
+            context,
+            case_limits(input),
+            case_profile(input),
+            options
+          )
         end
 
       assert projected_receipt_result(actual) == one["expect"]
@@ -1277,9 +1287,11 @@ defmodule CharterAgreementProtocol.Conformance.CorpusTest do
 
   defp assert_verify_case(%{"surface" => "descriptor_chain.verify"} = one) do
     input = one["input"]
-    options = if Map.has_key?(input, "descriptor_checkpoint"),
-      do: [descriptor_checkpoint: input["descriptor_checkpoint"]],
-      else: []
+
+    options =
+      if Map.has_key?(input, "descriptor_checkpoint"),
+        do: [descriptor_checkpoint: input["descriptor_checkpoint"]],
+        else: []
 
     actual =
       DescriptorChain.verify(input["compacts"], Limits.default(), case_profile(input), options)

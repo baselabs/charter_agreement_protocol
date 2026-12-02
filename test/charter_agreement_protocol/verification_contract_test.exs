@@ -44,8 +44,10 @@ defmodule CharterAgreementProtocol.VerificationContractTest do
              protocol_revision: 9,
              kid: "genesis-key",
              alg: "Ed25519",
-             transcript: "charter-agreement-protocol/descriptor-possession" <> <<0>> <>
-               transcript_claims
+             transcript:
+               "charter-agreement-protocol/descriptor-possession" <>
+                 <<0>> <>
+                 transcript_claims
            }
 
     signed_claims = add_proofs(claims, %{"genesis-key" => private})
@@ -118,10 +120,11 @@ defmodule CharterAgreementProtocol.VerificationContractTest do
         claims: %{"protocol_revision" => 8, "next_key_commitment" => promise}
       )
 
-    first = DescriptorFixture.successor(genesis, 2,
-      key: {key, private},
-      claims: %{"protocol_revision" => 8}
-    )
+    first =
+      DescriptorFixture.successor(genesis, 2,
+        key: {key, private},
+        claims: %{"protocol_revision" => 8}
+      )
 
     second_claims =
       first.claims
@@ -129,7 +132,8 @@ defmodule CharterAgreementProtocol.VerificationContractTest do
       |> Map.put("effective_from", "2026-08-25T10:00:02Z")
       |> add_proofs(%{"genesis-key" => private})
 
-    second = DescriptorFixture.compact(second_claims, genesis.kid, private, party_id: genesis.party_id)
+    second =
+      DescriptorFixture.compact(second_claims, genesis.kid, private, party_id: genesis.party_id)
 
     for compacts <- [
           [genesis.compact, first.compact, second.compact],
@@ -145,9 +149,11 @@ defmodule CharterAgreementProtocol.VerificationContractTest do
     end
 
     assert {:ok, root} = CAP.verify_descriptor(genesis.compact, nil, @limits)
-    assert {:ok, child} = CAP.verify_descriptor(second.compact, root, @limits,
-      descriptor_checkpoint: genesis.digest
-    )
+
+    assert {:ok, child} =
+             CAP.verify_descriptor(second.compact, root, @limits,
+               descriptor_checkpoint: genesis.digest
+             )
 
     assert {:error, %Error{code: :descriptor_checkpoint_mismatch}} =
              CAP.verify_descriptor_chain([genesis.compact, first.compact], @limits,
@@ -174,10 +180,13 @@ defmodule CharterAgreementProtocol.VerificationContractTest do
       "status" => "retired"
     }
 
-    old = DescriptorFixture.genesis(claims: %{
-      "protocol_revision" => 8,
-      "verification_keys" => [active, retired]
-    })
+    old =
+      DescriptorFixture.genesis(
+        claims: %{
+          "protocol_revision" => 8,
+          "verification_keys" => [active, retired]
+        }
+      )
 
     assert {:ok, _facts} = CAP.verify_descriptor(old.compact, nil, @limits)
 
@@ -217,6 +226,7 @@ defmodule CharterAgreementProtocol.VerificationContractTest do
       })
 
     {:ok, requests} = CAP.descriptor_possession_signing_inputs(next_claims, @limits)
+
     proofs =
       for request <- requests do
         key = Enum.find(keys, &(&1["key_id"] == request.kid))
@@ -226,9 +236,12 @@ defmodule CharterAgreementProtocol.VerificationContractTest do
         %{"key_thumbprint" => thumbprint, "signature" => Base64Url.encode(signature)}
       end
 
-    next = DescriptorFixture.compact(Map.put(next_claims, "possession_proofs", proofs),
-      genesis.kid, genesis.private
-    )
+    next =
+      DescriptorFixture.compact(
+        Map.put(next_claims, "possession_proofs", proofs),
+        genesis.kid,
+        genesis.private
+      )
 
     assert byte_size(next.compact) > @limits.max_string_bytes
 
@@ -241,9 +254,12 @@ defmodule CharterAgreementProtocol.VerificationContractTest do
     }
 
     assert {:ok, bytes} = CAP.encode_descriptor_publication(publication, @limits)
-    assert {:ok, _facts} = CAP.verify_descriptor_publication(bytes, @limits,
-      party_id: genesis.party_id, descriptor_checkpoint: genesis.digest
-    )
+
+    assert {:ok, _facts} =
+             CAP.verify_descriptor_publication(bytes, @limits,
+               party_id: genesis.party_id,
+               descriptor_checkpoint: genesis.digest
+             )
 
     assert {:error, %Error{code: :descriptor_party_mismatch}} =
              CAP.verify_descriptor_publication(bytes, @limits, party_id: @missing)
@@ -259,9 +275,10 @@ defmodule CharterAgreementProtocol.VerificationContractTest do
     revisions = [setup.genesis.bytes, proposed.bytes]
     descriptors = ChainFixture.descriptors(setup)
 
-    assert {:ok, chain} = CAP.verify_chain(revisions, compacts, descriptors, [], @limits,
-      expect: [head_digest: setup.genesis.digest, min_revision_number: 1]
-    )
+    assert {:ok, chain} =
+             CAP.verify_chain(revisions, compacts, descriptors, [], @limits,
+               expect: [head_digest: setup.genesis.digest, min_revision_number: 1]
+             )
 
     assert {:error, %Error{code: :chain_head_mismatch}} =
              CAP.verify_chain(revisions, compacts, descriptors, [], @limits,
@@ -274,10 +291,17 @@ defmodule CharterAgreementProtocol.VerificationContractTest do
              )
 
     compact = ReceiptFixture.compact(ReceiptFixture.claims(proposed), setup.issuer)
+
     assert {:ok, %{named_revision: :proposed, deployment_digest_matched: false}} =
              CAP.verify_receipt(compact, chain, @limits)
 
-    {:ok, public_key} = Base64Url.decode(setup.issuer.claims["verification_keys"] |> hd() |> Map.fetch!("public_key"))
+    {:ok, public_key} =
+      Base64Url.decode(
+        setup.issuer.claims["verification_keys"]
+        |> hd()
+        |> Map.fetch!("public_key")
+      )
+
     claims = ReceiptFixture.claims(proposed) |> Map.put("protocol_revision", 2)
     input = %{"claims" => claims, "kid" => setup.issuer.kid, "public_key" => public_key}
 
@@ -290,31 +314,36 @@ defmodule CharterAgreementProtocol.VerificationContractTest do
     left = DescriptorFixture.successor(setup.issuer, 2, key: DescriptorFixture.key(7, "left"))
     right = DescriptorFixture.successor(setup.issuer, 2, key: DescriptorFixture.key(8, "right"))
 
-    next = ChainFixture.successor(setup.genesis, 2, claims: %{
-      "parties" => [
-        %{"party_descriptor_digest" => left.digest, "role" => "issuer"},
-        %{"party_descriptor_digest" => setup.acceptor.digest, "role" => "acceptor"}
-      ]
-    })
+    next =
+      ChainFixture.successor(setup.genesis, 2,
+        claims: %{
+          "parties" => [
+            %{"party_descriptor_digest" => left.digest, "role" => "issuer"},
+            %{"party_descriptor_digest" => setup.acceptor.digest, "role" => "acceptor"}
+          ]
+        }
+      )
 
-    votes = ChainFixture.dual_acceptances(setup.genesis, setup) ++
-      ChainFixture.dual_acceptances(next, %{setup | issuer: left})
+    votes =
+      ChainFixture.dual_acceptances(setup.genesis, setup) ++
+        ChainFixture.dual_acceptances(next, %{setup | issuer: left})
 
-    assert {:ok, facts} = CAP.verify_chain(
-      [setup.genesis.bytes, next.bytes],
-      Enum.map(votes, & &1.compact),
-      [left.compact, right.compact | ChainFixture.descriptors(setup)],
-      [],
-      @limits
-    )
+    assert {:ok, facts} =
+             CAP.verify_chain(
+               [setup.genesis.bytes, next.bytes],
+               Enum.map(votes, & &1.compact),
+               [left.compact, right.compact | ChainFixture.descriptors(setup)],
+               [],
+               @limits
+             )
 
     assert facts.descriptor_topology == :forked
     assert facts.accepted_revision_digests == [setup.genesis.digest]
 
     assert Enum.any?(facts.acceptance_facts, fn vote ->
-      vote.party_descriptor_digest == left.digest and vote.credit == :uncredited and
-        vote.credit_reason == :descriptor_contested
-    end)
+             vote.party_descriptor_digest == left.digest and vote.credit == :uncredited and
+               vote.credit_reason == :descriptor_contested
+           end)
   end
 
   test "issuer time ordering follows the observation for receipts and termination" do
@@ -326,12 +355,15 @@ defmodule CharterAgreementProtocol.VerificationContractTest do
     {:ok, history} = CAP.verify_descriptor_chain([setup.issuer.compact], @limits)
 
     time = "2026-08-26T13:00:00Z"
-    receipt = ReceiptFixture.claims(setup.genesis, %{"occurred_at" => time, "recorded_at" => time})
+
+    receipt =
+      ReceiptFixture.claims(setup.genesis, %{"occurred_at" => time, "recorded_at" => time})
       |> ReceiptFixture.compact(setup.issuer)
 
-    notice = ChainFixture.termination(setup.genesis, setup.issuer, "issuer", %{
-      "effective_at" => time
-    })
+    notice =
+      ChainFixture.termination(setup.genesis, setup.issuer, "issuer", %{
+        "effective_at" => time
+      })
 
     for {observed, ordering} <- [
           {"2026-08-26T12:59:59Z", :after},

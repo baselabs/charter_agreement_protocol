@@ -1082,9 +1082,17 @@ defmodule CharterAgreementProtocol do
   @doc "Verify a charter view under a profile and check caller-supplied revision pins."
   @spec verify_chain(term(), term(), term(), term(), Limits.t(), Profile.t(), keyword()) ::
           {:ok, ChainFacts.t()} | {:error, Error.t()}
-  defdelegate verify_chain(revisions, acceptances, descriptors, terminations, limits, profile, options),
-    to: Chain,
-    as: :verify
+  defdelegate verify_chain(
+                revisions,
+                acceptances,
+                descriptors,
+                terminations,
+                limits,
+                profile,
+                options
+              ),
+              to: Chain,
+              as: :verify
 
   @doc """
   Find the revision that governs at one instant.

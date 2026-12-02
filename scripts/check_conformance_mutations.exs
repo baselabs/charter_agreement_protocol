@@ -75,7 +75,8 @@ defmodule CharterAgreementProtocol.ConformanceMutationGate do
       path: "lib/charter_agreement_protocol/party_descriptor.ex",
       from: "Signature.verify(message, signature, key.public_key, key.algorithm)",
       to: "if(byte_size(message) + byte_size(signature) > 0, do: :ok, else: possession_error())",
-      command: ~w(mix test test/charter_agreement_protocol/verification_contract_test.exs --seed 42)
+      command:
+        ~w(mix test test/charter_agreement_protocol/verification_contract_test.exs --seed 42)
     },
     %{
       name: "next-key-opening-skip",

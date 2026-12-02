@@ -36,8 +36,10 @@ defmodule CharterAgreementProtocol.HistoricalDifferentialGate do
   @additional_receipt_projections %{
     "receipt-after-termination-mismatch" => {"valid", "valid"},
     "receipt-profile-narrow-valid" => {"valid", "valid"},
-    "receipt-profile-revision-only-algorithm-outside" => {"algorithm_outside_profile", "signature_unverifiable"},
-    "receipt-profile-revision-only-revision-outside" => {"revision_outside_profile", "signature_unverifiable"}
+    "receipt-profile-revision-only-algorithm-outside" =>
+      {"algorithm_outside_profile", "signature_unverifiable"},
+    "receipt-profile-revision-only-revision-outside" =>
+      {"revision_outside_profile", "signature_unverifiable"}
   }
 
   @scoped_receipt_transitions %{
@@ -54,15 +56,74 @@ defmodule CharterAgreementProtocol.HistoricalDifferentialGate do
 
   @expected_disagreements %{
     "v0.1.0" => @common_receipt_and_fork_projections,
-    "v0.2.0" => Map.put(@common_receipt_and_fork_projections, "descriptor-rev3-fails-closed", {"protected_header_invalid", "valid"}),
-    "v0.2.1" => Map.put(@common_receipt_and_fork_projections, "descriptor-rev3-fails-closed", {"protected_header_invalid", "valid"}),
-    "v0.3.0" => Enum.reduce([@common_receipt_and_fork_projections, @legacy_preparation_transitions], %{}, &Map.merge/2),
-    "v0.3.2" => Enum.reduce([@common_receipt_and_fork_projections, @legacy_preparation_transitions], %{}, &Map.merge/2),
-    "v0.4.0" => Enum.reduce([@common_receipt_and_fork_projections, @legacy_preparation_transitions], %{}, &Map.merge/2),
-    "v0.4.1" => Enum.reduce([@common_receipt_and_fork_projections, @legacy_preparation_transitions], %{}, &Map.merge/2),
-    "v0.5.0" => Enum.reduce([@common_receipt_and_fork_projections, @additional_receipt_projections, @legacy_preparation_transitions], %{}, &Map.merge/2),
-    "v0.6.0" => Enum.reduce([@common_receipt_and_fork_projections, @additional_receipt_projections, @scoped_receipt_transitions, @legacy_preparation_transitions], %{}, &Map.merge/2),
-    "v1.0.0" => Enum.reduce([@common_receipt_and_fork_projections, @additional_receipt_projections, @scoped_receipt_transitions, @legacy_preparation_transitions], %{}, &Map.merge/2)
+    "v0.2.0" =>
+      Map.put(
+        @common_receipt_and_fork_projections,
+        "descriptor-rev3-fails-closed",
+        {"protected_header_invalid", "valid"}
+      ),
+    "v0.2.1" =>
+      Map.put(
+        @common_receipt_and_fork_projections,
+        "descriptor-rev3-fails-closed",
+        {"protected_header_invalid", "valid"}
+      ),
+    "v0.3.0" =>
+      Enum.reduce(
+        [@common_receipt_and_fork_projections, @legacy_preparation_transitions],
+        %{},
+        &Map.merge/2
+      ),
+    "v0.3.2" =>
+      Enum.reduce(
+        [@common_receipt_and_fork_projections, @legacy_preparation_transitions],
+        %{},
+        &Map.merge/2
+      ),
+    "v0.4.0" =>
+      Enum.reduce(
+        [@common_receipt_and_fork_projections, @legacy_preparation_transitions],
+        %{},
+        &Map.merge/2
+      ),
+    "v0.4.1" =>
+      Enum.reduce(
+        [@common_receipt_and_fork_projections, @legacy_preparation_transitions],
+        %{},
+        &Map.merge/2
+      ),
+    "v0.5.0" =>
+      Enum.reduce(
+        [
+          @common_receipt_and_fork_projections,
+          @additional_receipt_projections,
+          @legacy_preparation_transitions
+        ],
+        %{},
+        &Map.merge/2
+      ),
+    "v0.6.0" =>
+      Enum.reduce(
+        [
+          @common_receipt_and_fork_projections,
+          @additional_receipt_projections,
+          @scoped_receipt_transitions,
+          @legacy_preparation_transitions
+        ],
+        %{},
+        &Map.merge/2
+      ),
+    "v1.0.0" =>
+      Enum.reduce(
+        [
+          @common_receipt_and_fork_projections,
+          @additional_receipt_projections,
+          @scoped_receipt_transitions,
+          @legacy_preparation_transitions
+        ],
+        %{},
+        &Map.merge/2
+      )
   }
 
   @expected_packages %{

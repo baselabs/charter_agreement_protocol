@@ -98,7 +98,10 @@ defmodule CharterAgreementProtocol.AcceptanceFacts do
           credit: :not_evaluated | :not_required | :uncredited,
           credit_reason:
             :descriptor_contested
-            | :arbiter_not_counted | :role_outside_quorum | :signer_outside_scope | nil,
+            | :arbiter_not_counted
+            | :role_outside_quorum
+            | :signer_outside_scope
+            | nil,
           not_verified: [atom()],
           protocol_revision: pos_integer() | nil,
           alg: binary() | nil

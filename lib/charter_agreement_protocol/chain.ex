@@ -40,11 +40,20 @@ defmodule CharterAgreementProtocol.Chain do
           {:ok, ChainFacts.t()} | {:error, Error.t()}
   @spec verify(term(), term(), term(), term(), Limits.t(), Profile.t(), keyword()) ::
           {:ok, ChainFacts.t()} | {:error, Error.t()}
-  def verify(revisions, acceptances, descriptors, terminations, limits, profile \\ Profile.full(), options \\ [])
+  def verify(
+        revisions,
+        acceptances,
+        descriptors,
+        terminations,
+        limits,
+        profile \\ Profile.full(),
+        options \\ []
+      )
 
   def verify(revisions, acceptances, descriptors, terminations, limits, options, [])
       when is_list(options),
-      do: verify(revisions, acceptances, descriptors, terminations, limits, Profile.full(), options)
+      do:
+        verify(revisions, acceptances, descriptors, terminations, limits, Profile.full(), options)
 
   def verify(
         revisions,
@@ -126,7 +135,8 @@ defmodule CharterAgreementProtocol.Chain do
 
   defp expectations(_other), do: {:error, Error.new(:invalid_type, ["options"])}
 
-  defp valid_expectation?({:head_digest, digest}), do: match?({:ok, _}, Digest.from_tagged(digest))
+  defp valid_expectation?({:head_digest, digest}),
+    do: match?({:ok, _}, Digest.from_tagged(digest))
 
   defp valid_expectation?({:min_revision_number, number}),
     do: is_integer(number) and number in 1..9_007_199_254_740_991

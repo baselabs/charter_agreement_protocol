@@ -124,7 +124,9 @@ defmodule CharterAgreementProtocol.ReceiptFacts do
           recorded_at: Timestamp.t(),
           signing_key_id: binary(),
           signing_key_thumbprint: binary(),
-          signing_key_descriptors: [{binary(), CharterAgreementProtocol.DescriptorFacts.position(), :active | :retired}],
+          signing_key_descriptors: [
+            {binary(), CharterAgreementProtocol.DescriptorFacts.position(), :active | :retired}
+          ],
           issuer_time_ordering: :before | :equal | :after | nil,
           scope_status: :not_required | :matched | :outside | :not_verified,
           signer_thumbprint: binary() | nil,

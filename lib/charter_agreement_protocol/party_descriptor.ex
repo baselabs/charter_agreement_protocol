@@ -176,7 +176,8 @@ defmodule CharterAgreementProtocol.PartyDescriptor do
                   required?: true,
                   types: [:integer],
                   constraint:
-                    {:one_of, [{:integer, 1}, {:integer, 2}, {:integer, 3}, {:integer, 8}, {:integer, 9}]}
+                    {:one_of,
+                     [{:integer, 1}, {:integer, 2}, {:integer, 3}, {:integer, 8}, {:integer, 9}]}
                 ),
                 Schema.field("party_id",
                   types: [:string],
@@ -369,8 +370,11 @@ defmodule CharterAgreementProtocol.PartyDescriptor do
 
   @doc "Return the descriptor's domain-separated content digest."
   @spec digest(t()) :: binary()
-  def digest(%__MODULE__{protocol_revision: 9, envelope: %CompactJws{payload: {:object, _} = payload}}),
-    do: content_digest(payload)
+  def digest(%__MODULE__{
+        protocol_revision: 9,
+        envelope: %CompactJws{payload: {:object, _} = payload}
+      }),
+      do: content_digest(payload)
 
   def digest(%__MODULE__{envelope: %CompactJws{payload_bytes: bytes}}),
     do: :party_descriptor_content |> Digest.hash(bytes) |> Digest.to_tagged()
@@ -435,7 +439,9 @@ defmodule CharterAgreementProtocol.PartyDescriptor do
   end
 
   defp possession_error,
-    do: {:error, Error.new(:descriptor_possession_invalid, ["party_descriptor", "possession_proofs"])}
+    do:
+      {:error,
+       Error.new(:descriptor_possession_invalid, ["party_descriptor", "possession_proofs"])}
 
   @doc "Verify one descriptor at genesis or against an already verified predecessor."
   @spec verify(term(), nil | DescriptorFacts.t(), Limits.t()) ::

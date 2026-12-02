@@ -868,13 +868,17 @@ defmodule CharterAgreementProtocol.RequirementMap do
      ]},
     {"CAP-DESCRIPTOR-revision-floor",
      [
-       {:corpus, ["descriptor_chain.verify:chain_invalid", "descriptor_publication.verify:valid"]},
+       {:corpus,
+        ["descriptor_chain.verify:chain_invalid", "descriptor_publication.verify:valid"]},
        {:gate, CharterAgreementProtocol.VerificationContractTest}
      ]},
     {"CAP-DESCRIPTOR-checkpoint",
      [
        {:corpus,
-        ["descriptor_chain.verify:chain_invalid", "descriptor_publication.verify:invalid_constraint"]},
+        [
+          "descriptor_chain.verify:chain_invalid",
+          "descriptor_publication.verify:invalid_constraint"
+        ]},
        {:gate, CharterAgreementProtocol.VerificationContractTest}
      ]},
     {"CAP-CHAIN-descriptor-contest",

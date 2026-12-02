@@ -684,12 +684,18 @@ defmodule CharterAgreementProtocol.Conformance.Runner do
   end
 
   defp chain_expectations(%{"expect" => pins}) when is_map(pins) do
-    [expect: Enum.flat_map([{"head_digest", :head_digest}, {"min_revision_number", :min_revision_number}], fn {member, key} ->
-      case Map.fetch(pins, member) do
-        {:ok, value} -> [{key, value}]
-        :error -> []
-      end
-    end)]
+    [
+      expect:
+        Enum.flat_map(
+          [{"head_digest", :head_digest}, {"min_revision_number", :min_revision_number}],
+          fn {member, key} ->
+            case Map.fetch(pins, member) do
+              {:ok, value} -> [{key, value}]
+              :error -> []
+            end
+          end
+        )
+    ]
   end
 
   defp chain_expectations(_input), do: []

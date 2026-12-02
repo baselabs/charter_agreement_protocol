@@ -2480,15 +2480,34 @@ defmodule CharterAgreementProtocol.ReleaseIdentity do
           to: "valid",
           outputs: %{
             "after" => %{
-              "branches" => %{"sha-256:2Nz4vpMXy-kXxC_U94-cKBQuU_nknEoI6rf6t4rQOSI" => "sha-256:2Nz4vpMXy-kXxC_U94-cKBQuU_nknEoI6rf6t4rQOSI", "sha-256:o2XMA5n5wwlo6-4VJMJ8fI3D3mC6cCOsA2bNQgpZWis" => "sha-256:o2XMA5n5wwlo6-4VJMJ8fI3D3mC6cCOsA2bNQgpZWis"},
+              "branches" => %{
+                "sha-256:2Nz4vpMXy-kXxC_U94-cKBQuU_nknEoI6rf6t4rQOSI" =>
+                  "sha-256:2Nz4vpMXy-kXxC_U94-cKBQuU_nknEoI6rf6t4rQOSI",
+                "sha-256:o2XMA5n5wwlo6-4VJMJ8fI3D3mC6cCOsA2bNQgpZWis" =>
+                  "sha-256:o2XMA5n5wwlo6-4VJMJ8fI3D3mC6cCOsA2bNQgpZWis"
+              },
               "fork_point" => "sha-256:1ynn3VZQs_pAZVjrnDn-DzEUMc8gJV0FMFV3SFONZIU",
-              "positions" => %{"sha-256:1ynn3VZQs_pAZVjrnDn-DzEUMc8gJV0FMFV3SFONZIU" => "superseded", "sha-256:2Nz4vpMXy-kXxC_U94-cKBQuU_nknEoI6rf6t4rQOSI" => "contested", "sha-256:o2XMA5n5wwlo6-4VJMJ8fI3D3mC6cCOsA2bNQgpZWis" => "contested"},
-              "sibling_descriptors" => ["sha-256:2Nz4vpMXy-kXxC_U94-cKBQuU_nknEoI6rf6t4rQOSI", "sha-256:o2XMA5n5wwlo6-4VJMJ8fI3D3mC6cCOsA2bNQgpZWis"],
+              "positions" => %{
+                "sha-256:1ynn3VZQs_pAZVjrnDn-DzEUMc8gJV0FMFV3SFONZIU" => "superseded",
+                "sha-256:2Nz4vpMXy-kXxC_U94-cKBQuU_nknEoI6rf6t4rQOSI" => "contested",
+                "sha-256:o2XMA5n5wwlo6-4VJMJ8fI3D3mC6cCOsA2bNQgpZWis" => "contested"
+              },
+              "sibling_descriptors" => [
+                "sha-256:2Nz4vpMXy-kXxC_U94-cKBQuU_nknEoI6rf6t4rQOSI",
+                "sha-256:o2XMA5n5wwlo6-4VJMJ8fI3D3mC6cCOsA2bNQgpZWis"
+              ],
               "topology" => "forked"
             },
             "before" => %{
-              "positions" => %{"sha-256:1ynn3VZQs_pAZVjrnDn-DzEUMc8gJV0FMFV3SFONZIU" => "contested", "sha-256:2Nz4vpMXy-kXxC_U94-cKBQuU_nknEoI6rf6t4rQOSI" => "contested", "sha-256:o2XMA5n5wwlo6-4VJMJ8fI3D3mC6cCOsA2bNQgpZWis" => "contested"},
-              "sibling_descriptors" => ["sha-256:2Nz4vpMXy-kXxC_U94-cKBQuU_nknEoI6rf6t4rQOSI", "sha-256:o2XMA5n5wwlo6-4VJMJ8fI3D3mC6cCOsA2bNQgpZWis"],
+              "positions" => %{
+                "sha-256:1ynn3VZQs_pAZVjrnDn-DzEUMc8gJV0FMFV3SFONZIU" => "contested",
+                "sha-256:2Nz4vpMXy-kXxC_U94-cKBQuU_nknEoI6rf6t4rQOSI" => "contested",
+                "sha-256:o2XMA5n5wwlo6-4VJMJ8fI3D3mC6cCOsA2bNQgpZWis" => "contested"
+              },
+              "sibling_descriptors" => [
+                "sha-256:2Nz4vpMXy-kXxC_U94-cKBQuU_nknEoI6rf6t4rQOSI",
+                "sha-256:o2XMA5n5wwlo6-4VJMJ8fI3D3mC6cCOsA2bNQgpZWis"
+              ],
               "topology" => "forked"
             }
           }
@@ -2608,7 +2627,21 @@ defmodule CharterAgreementProtocol.ReleaseIdentity do
         %{
           entry_point: "corpus_runner",
           baselines: ["hex:1.0.0", "npm:1.0.0"],
-          cases: ["receipt-inspect-artifact-byte-exact", "receipt-inspect-empty-profile", "receipt-inspect-missing-revisions", "receipt-inspection-contested-ed25519", "receipt-inspection-different-deployment-ed25519", "receipt-inspection-grant-differs-ed25519", "receipt-inspection-grant-differs-mldsa65", "receipt-inspection-host-without-digest-ed25519", "receipt-inspection-matched-ed25519", "receipt-inspection-matched-mldsa65", "receipt-inspection-terminated-ed25519", "receipt-inspection-unrecognized-ed25519", "receipt-inspection-unrecognized-mldsa65"],
+          cases: [
+            "receipt-inspect-artifact-byte-exact",
+            "receipt-inspect-empty-profile",
+            "receipt-inspect-missing-revisions",
+            "receipt-inspection-contested-ed25519",
+            "receipt-inspection-different-deployment-ed25519",
+            "receipt-inspection-grant-differs-ed25519",
+            "receipt-inspection-grant-differs-mldsa65",
+            "receipt-inspection-host-without-digest-ed25519",
+            "receipt-inspection-matched-ed25519",
+            "receipt-inspection-matched-mldsa65",
+            "receipt-inspection-terminated-ed25519",
+            "receipt-inspection-unrecognized-ed25519",
+            "receipt-inspection-unrecognized-mldsa65"
+          ],
           from: "invalid_type",
           to: "valid"
         }
@@ -2618,19 +2651,33 @@ defmodule CharterAgreementProtocol.ReleaseIdentity do
       class: :admission,
       direction: :red_to_green,
       operation: "receipt.verify",
-      description: "Verify receipt signatures and report the named revision and view fork separately.",
+      description:
+        "Verify receipt signatures and report the named revision and view fork separately.",
       witnesses: [
         %{
           entry_point: "corpus_runner",
           baselines: ["hex:1.0.0", "npm:1.0.0"],
-          cases: ["assignment-receipt-contested-holder", "assignment-receipt-latest-holder-after-close", "assignment-receipt-new-holder", "assignment-receipt-predecessor-resumes", "receipt-matches-accepted-quorum"],
+          cases: [
+            "assignment-receipt-contested-holder",
+            "assignment-receipt-latest-holder-after-close",
+            "assignment-receipt-new-holder",
+            "assignment-receipt-predecessor-resumes",
+            "receipt-matches-accepted-quorum"
+          ],
           from: "chain_invalid",
           to: "valid"
         },
         %{
           entry_point: "corpus_runner",
           baselines: ["hex:1.0.0", "npm:1.0.0"],
-          cases: ["signer-scope-receipt-matched-ed25519", "signer-scope-receipt-matched-mldsa65", "signer-scope-receipt-outside-ed25519", "signer-scope-receipt-outside-mldsa65", "signer-scope-receipt-unverified-unrecognized-revision-ed25519", "signer-scope-receipt-unverified-unrecognized-revision-mldsa65"],
+          cases: [
+            "signer-scope-receipt-matched-ed25519",
+            "signer-scope-receipt-matched-mldsa65",
+            "signer-scope-receipt-outside-ed25519",
+            "signer-scope-receipt-outside-mldsa65",
+            "signer-scope-receipt-unverified-unrecognized-revision-ed25519",
+            "signer-scope-receipt-unverified-unrecognized-revision-mldsa65"
+          ],
           from: "protected_header_invalid",
           to: "valid"
         }
@@ -2640,7 +2687,8 @@ defmodule CharterAgreementProtocol.ReleaseIdentity do
       class: :error_code_change,
       direction: :red_to_red,
       operation: "receipt.verify",
-      description: "Verify receipt signatures and report the named revision and view fork separately.",
+      description:
+        "Verify receipt signatures and report the named revision and view fork separately.",
       witnesses: [
         %{
           entry_point: "corpus_runner",
@@ -2659,7 +2707,12 @@ defmodule CharterAgreementProtocol.ReleaseIdentity do
         %{
           entry_point: "corpus_runner",
           baselines: ["hex:1.0.0", "npm:1.0.0"],
-          cases: ["receipt-bare-revision-eight-descriptive", "receipt-rejects-revision-eight-envelope", "signer-scope-receipt-unverified-bare-revision-ed25519", "signer-scope-receipt-unverified-bare-revision-mldsa65"],
+          cases: [
+            "receipt-bare-revision-eight-descriptive",
+            "receipt-rejects-revision-eight-envelope",
+            "signer-scope-receipt-unverified-bare-revision-ed25519",
+            "signer-scope-receipt-unverified-bare-revision-mldsa65"
+          ],
           from: "unknown_member",
           to: "signature_unverifiable"
         }
@@ -2669,7 +2722,8 @@ defmodule CharterAgreementProtocol.ReleaseIdentity do
       class: :output_change,
       direction: :green_to_green,
       operation: "receipt.verify",
-      description: "Verify receipt signatures and report the named revision and view fork separately.",
+      description:
+        "Verify receipt signatures and report the named revision and view fork separately.",
       witnesses: [
         %{
           entry_point: "corpus_runner",
@@ -2812,7 +2866,10 @@ defmodule CharterAgreementProtocol.ReleaseIdentity do
               "deployment_digest_matched" => true,
               "governing_match" => "match",
               "named_revision" => "accepted",
-              "optional_extensions_retained" => ["com.example/pricing-indexed-observation", "org.invalid/receipt-evidence"],
+              "optional_extensions_retained" => [
+                "com.example/pricing-indexed-observation",
+                "org.invalid/receipt-evidence"
+              ],
               "outcome" => "effect_committed",
               "receipt_digest" => "sha-256:oK3j8nOIWNDbBCqEhTQegNwh5ov1uzPLZ7DGccofobg",
               "revision_digest" => "sha-256:vLo_Yj0MvD0Zt2vQVuQT98skrV7AM10cRZOIR8RX_9E",
@@ -2824,7 +2881,10 @@ defmodule CharterAgreementProtocol.ReleaseIdentity do
               "decision" => "accepted",
               "deployment_digest_matched" => true,
               "governing_match" => "match",
-              "optional_extensions_retained" => ["com.example/pricing-indexed-observation", "org.invalid/receipt-evidence"],
+              "optional_extensions_retained" => [
+                "com.example/pricing-indexed-observation",
+                "org.invalid/receipt-evidence"
+              ],
               "outcome" => "effect_committed",
               "receipt_digest" => "sha-256:oK3j8nOIWNDbBCqEhTQegNwh5ov1uzPLZ7DGccofobg",
               "revision_digest" => "sha-256:vLo_Yj0MvD0Zt2vQVuQT98skrV7AM10cRZOIR8RX_9E",
@@ -3059,7 +3119,13 @@ defmodule CharterAgreementProtocol.ReleaseIdentity do
         %{
           entry_point: "corpus_runner",
           baselines: ["hex:1.0.0", "npm:1.0.0"],
-          cases: ["receipt-after-termination-mismatch", "receipt-artifact-byte-exact", "receipt-verify-empty-profile", "receipt-verify-missing-algorithms", "receipt-verify-missing-revisions"],
+          cases: [
+            "receipt-after-termination-mismatch",
+            "receipt-artifact-byte-exact",
+            "receipt-verify-empty-profile",
+            "receipt-verify-missing-algorithms",
+            "receipt-verify-missing-revisions"
+          ],
           from: "valid",
           to: "valid",
           outputs: %{
@@ -3172,18 +3238,23 @@ defmodule CharterAgreementProtocol.ReleaseIdentity do
   ]
 
   @changed_verification_cases MapSet.new(
-                                 for transition <- @verification_contract_transitions,
-                                     witness <- transition.witnesses,
-                                     id <- witness.cases,
-                                     do: id
-                               )
+                                for transition <- @verification_contract_transitions,
+                                    witness <- transition.witnesses,
+                                    id <- witness.cases,
+                                    do: id
+                              )
 
   @retained_transitions Enum.flat_map(@receipt_release.transitions, fn transition ->
                           witnesses =
                             transition
                             |> Map.fetch!(:witnesses)
                             |> Enum.flat_map(fn witness ->
-                              remaining = Enum.reject(witness.cases, &MapSet.member?(@changed_verification_cases, &1))
+                              remaining =
+                                Enum.reject(
+                                  witness.cases,
+                                  &MapSet.member?(@changed_verification_cases, &1)
+                                )
+
                               if remaining == [], do: [], else: [%{witness | cases: remaining}]
                             end)
 

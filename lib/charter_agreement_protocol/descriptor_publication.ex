@@ -67,7 +67,8 @@ defmodule CharterAgreementProtocol.DescriptorPublication do
     end
   end
 
-  def verify(_bytes, _limits, _profile, _options), do: {:error, Error.new(:invalid_type, ["limits"])}
+  def verify(_bytes, _limits, _profile, _options),
+    do: {:error, Error.new(:invalid_type, ["limits"])}
 
   @doc "Hash publication bytes under the publication content domain."
   @spec digest(binary()) :: binary()
@@ -113,9 +114,10 @@ defmodule CharterAgreementProtocol.DescriptorPublication do
            PartyDescriptor.verify_publication_history(document["descriptors"], limits, profile),
          true <- linear?(history),
          {:ok, current, next} <- select_pair(document, history),
-         true <- (revision == 9) == (next.protocol_revision == 9),
+         true <- revision == 9 == (next.protocol_revision == 9),
          :ok <- check_party(party_id, next.party_id),
-         :ok <- DescriptorChain.check_checkpoint(Enum.map(history, & &1.descriptor_digest), checkpoint),
+         :ok <-
+           DescriptorChain.check_checkpoint(Enum.map(history, & &1.descriptor_digest), checkpoint),
          :lt <-
            Timestamp.compare(current.descriptor.effective_from, next.descriptor.effective_from) do
       Facts.build(DescriptorPublicationFacts, %{
@@ -170,7 +172,7 @@ defmodule CharterAgreementProtocol.DescriptorPublication do
 
   defp admit(%Profile{revisions: {minimum, maximum}}, revision)
        when minimum <= revision and maximum >= revision,
-    do: :ok
+       do: :ok
 
   defp admit(_profile, _revision) do
     {:error,

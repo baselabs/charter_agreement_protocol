@@ -116,8 +116,10 @@ defmodule CharterAgreementProtocol.SigningPlan do
        do: :ok
 
   defp context_type(:receipt, %ChainFacts{}), do: :ok
+
   defp context_type(:receipt, %CharterRevision{}),
     do: {:error, Error.new(:signing_refused, ["signing_input", "context"])}
+
   defp context_type(_kind, _context), do: invalid_type()
 
   defp build(kind, %{"public_key" => public_key} = input, limits) do
