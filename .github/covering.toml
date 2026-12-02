@@ -1,0 +1,49 @@
+# Covering declaration for the `gate` job in .github/workflows/ci.yml.
+# The covering command (`mix ci`) runs these gate commands first, in this order.
+
+gate = ["mix gate"]
+
+setup = ["actions/checkout", "erlef/setup-beam", "actions/setup-go", "actions/upload-artifact"]
+
+[[ignore_env]]
+name = "MIX_OS_CONCURRENCY_LOCK"
+reason = "Works around a Mix build-lock handoff between sequential mix processes on the hosted runner; results do not depend on it."
+
+[[ignore_env]]
+name = "GATE_CLASS"
+reason = "Marks the job's class for the qualification graph; no command reads it."
+
+[[ci_only]]
+job = "gate"
+step = "Read defaults and compatibility lanes"
+reason = "Writes the declared runtimes to the runner's step outputs for the setup actions; locally the installed runtimes are used."
+
+[[ci_only]]
+job = "gate"
+step = "Read the capability-limited toolchain"
+reason = "Writes the capability-limited runtimes to the runner's step outputs for that lane's setup."
+
+[[ci_only]]
+job = "gate"
+step = "Compose the qualification matrix"
+reason = "Builds the hosted job matrix from runner step outputs; it has no local meaning."
+
+[[ci_only]]
+job = "gate"
+step = "Refuse BEAM runtime drift"
+reason = "Compares the runner's installed runtimes with values passed from step outputs; mix gate's toolchain check covers the reader itself."
+
+[[ci_only]]
+job = "gate"
+step = "Refuse Go runtime drift"
+reason = "Compares the runner's installed Go with a value passed from step outputs."
+
+[[ci_only]]
+job = "gate"
+step = "Install the Hex client pinned by the release action"
+reason = "Installs the release action's pinned Hex client into the runner's temporary directory."
+
+[[ci_only]]
+job = "gate"
+step = "Save the checked dependency sources"
+reason = "Packs the fetched dependencies into the runner's temporary directory for the build jobs."
