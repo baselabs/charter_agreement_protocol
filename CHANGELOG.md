@@ -7,6 +7,25 @@ SPDX-License-Identifier: Apache-2.0
 
 All notable public changes to `charter_agreement_protocol` are documented here.
 
+## [Unreleased]
+
+### Added
+
+- Verify revision-9 descriptor possession proofs, continuity, and publications.
+- Report descriptor fork points, branch IDs, receipt key provenance, and
+  exact compact envelope digests.
+- Accept caller pins for charter heads, accepted revision minima, party IDs,
+  and descriptor ancestry. Compare issuer times with caller observations.
+
+### Changed
+
+- Verify receipts with chain facts and a resolved signing key. Read
+  unauthenticated claims with `decode_receipt/2`.
+- Report `view_fork` and `named_revision` separately. Exclude post-split
+  descriptor assent from acceptance and assignment counts.
+- Mark issuance eligibility in the signature registry. Historical signatures
+  remain verifiable under the full profile.
+
 ## [1.3.1] — 2026-12-02
 
 - Organize the HexDocs home, tutorials, guides and reference. Ship usage rules

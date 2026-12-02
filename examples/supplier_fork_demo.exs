@@ -90,7 +90,7 @@ defmodule CharterAgreementProtocol.Examples.SupplierForkDemo do
     IO.puts("equivocation: evidenced")
     IO.puts("equivocation winner: #{inspect(evidence.winner)}")
     IO.puts("governing before repair: contested")
-    IO.puts("receipt chain conflict: #{receipt_facts.chain_conflict}")
+    IO.puts("receipt view fork: #{receipt_facts.view_fork}")
     IO.puts("receipt governing match: #{receipt_facts.governing_match}")
     IO.puts("receipt action outcome: #{receipt_facts.outcome}")
     IO.puts("repair countersignatures: #{length(repair_acceptances)}")

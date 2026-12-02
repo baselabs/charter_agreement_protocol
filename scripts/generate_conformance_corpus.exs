@@ -4,13 +4,15 @@ Code.require_file("runner_input_cases.exs", __DIR__)
 Code.require_file("descriptor_publication_corpus.exs", __DIR__)
 Code.require_file("conformance_fixture_keys.exs", __DIR__)
 Code.require_file("receipt_inspection_corpus.exs", __DIR__)
+Code.require_file("verification_contract_corpus.exs", __DIR__)
 
 alias CharterAgreementProtocol.{
   Base64Url,
   Canonicalization,
   ConformanceFixtureKeys,
   Digest,
-  ExtensionRegistry
+  ExtensionRegistry,
+  VerificationContractCorpus
 }
 
 alias CharterAgreementProtocol.Conformance.Corpus
@@ -2848,6 +2850,14 @@ cases =
 
 cases = cases ++ CharterAgreementProtocol.ReceiptInspectionCorpus.cases(cases)
 cases = cases ++ CharterAgreementProtocol.RunnerInputCases.inspection_cases(cases)
+
+cases = Enum.map(cases, &VerificationContractCorpus.project/1)
+
+cases =
+  cases ++
+    VerificationContractCorpus.cases() ++
+    VerificationContractCorpus.receipt_cases(cases) ++
+    VerificationContractCorpus.chain_cases(cases)
 
 raw_hash = fn bytes -> bytes |> Digest.of() |> Map.fetch!(:bytes) |> Base64Url.encode() end
 

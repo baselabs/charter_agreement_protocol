@@ -619,6 +619,11 @@ defmodule CharterAgreementProtocol.Conformance.CorpusTest do
       "descriptor_position" => Atom.to_string(facts.descriptor_position)
     }
 
+    output =
+      if facts.issuer_time_ordering,
+        do: Map.put(output, "issuer_time_ordering", Atom.to_string(facts.issuer_time_ordering)),
+        else: output
+
     %{"status" => "valid", "output" => Map.merge(output, projected_scope(facts))}
   end
 
@@ -875,9 +880,8 @@ defmodule CharterAgreementProtocol.Conformance.CorpusTest do
     {key, _private} = :crypto.generate_key(:eddsa, :ed25519, :binary.copy(<<4>>, 32))
     request = %{"kid" => "quorum-key-4", "claims" => claims, "public_key" => key}
 
-    assert {:ok, bare} = CAP.verify_receipt(input["compact"], revision, limits)
-    assert :signature in bare.not_verified
-    assert :ownership in bare.not_verified
+    assert {:error, %Error{code: :signature_unverifiable}} =
+             CAP.verify_receipt(input["compact"], revision, limits)
 
     assert {:error, %Error{code: :signing_refused, subject: ["signing_input", "context"]}} =
              CAP.prepare_signing(:receipt, request, revision, limits, profile)
@@ -893,13 +897,13 @@ defmodule CharterAgreementProtocol.Conformance.CorpusTest do
       malformed = %{revision_facts | revision: invalid}
       altered = List.replace_at(chain.revision_facts, revision_position, malformed)
 
-      for context <- [invalid, %{chain | revision_facts: altered}] do
-        assert {:error, %Error{code: :invalid_type}} =
-                 CAP.verify_receipt(input["compact"], context, limits)
+      altered_chain = %{chain | revision_facts: altered}
 
-        assert {:error, %Error{code: :invalid_type}} =
-                 CAP.prepare_signing(:receipt, request, context, limits, profile)
-      end
+      assert {:error, %Error{code: :invalid_type}} =
+               CAP.verify_receipt(input["compact"], altered_chain, limits)
+
+      assert {:error, %Error{code: :invalid_type}} =
+               CAP.prepare_signing(:receipt, request, altered_chain, limits, profile)
     end
   end
 
@@ -1021,9 +1025,16 @@ defmodule CharterAgreementProtocol.Conformance.CorpusTest do
       input["descriptors"],
       input["terminations"],
       case_limits(input),
-      case_profile(input)
+      case_profile(input),
+      expectation_options(input)
     )
   end
+
+  defp expectation_options(%{"expect" => pins}) do
+    [expect: Enum.map(pins, fn {key, value} -> {String.to_existing_atom(key), value} end)]
+  end
+
+  defp expectation_options(_input), do: []
 
   defp case_limits(%{"limits" => selected}) do
     {:ok, limits} =
@@ -1099,7 +1110,8 @@ defmodule CharterAgreementProtocol.Conformance.CorpusTest do
       actual =
         with :ok <- Profile.check(case_profile(input)),
              {:ok, context} <- receipt_context(input, case_limits(input)) do
-          Receipt.verify(input["compact"], context, case_limits(input), case_profile(input))
+          options = if Map.has_key?(input, "observed_at"), do: [observed_at: input["observed_at"]], else: []
+          Receipt.verify(input["compact"], context, case_limits(input), case_profile(input), options)
         end
 
       assert projected_receipt_result(actual) == one["expect"]
@@ -1213,7 +1225,8 @@ defmodule CharterAgreementProtocol.Conformance.CorpusTest do
       "revision_digest" => facts.revision_digest,
       "decision" => Atom.to_string(facts.decision),
       "outcome" => Atom.to_string(facts.outcome),
-      "chain_conflict" => Atom.to_string(facts.chain_conflict),
+      "view_fork" => Atom.to_string(facts.view_fork),
+      "named_revision" => Atom.to_string(facts.named_revision),
       "governing_match" => Atom.to_string(facts.governing_match),
       "deployment_digest_matched" => facts.deployment_digest_matched,
       "optional_extensions_retained" => facts.optional_extensions_retained
@@ -1263,12 +1276,13 @@ defmodule CharterAgreementProtocol.Conformance.CorpusTest do
   end
 
   defp assert_verify_case(%{"surface" => "descriptor_chain.verify"} = one) do
+    input = one["input"]
+    options = if Map.has_key?(input, "descriptor_checkpoint"),
+      do: [descriptor_checkpoint: input["descriptor_checkpoint"]],
+      else: []
+
     actual =
-      DescriptorChain.verify(
-        one["input"]["compacts"],
-        Limits.default(),
-        case_profile(one["input"])
-      )
+      DescriptorChain.verify(input["compacts"], Limits.default(), case_profile(input), options)
 
     assert projected_chain_result(actual, one["expect"]) == one["expect"]
   end
@@ -1295,14 +1309,25 @@ defmodule CharterAgreementProtocol.Conformance.CorpusTest do
 
     siblings = if chain.fork_evidence, do: chain.fork_evidence.sibling_descriptors, else: []
 
-    %{
-      "status" => "valid",
-      "output" => %{
-        "topology" => Atom.to_string(chain.topology),
-        "positions" => positions,
-        "sibling_descriptors" => siblings
-      }
+    output = %{
+      "topology" => Atom.to_string(chain.topology),
+      "positions" => positions,
+      "sibling_descriptors" => siblings
     }
+
+    output =
+      if chain.fork_point do
+        branches =
+          for facts <- chain.descriptors, facts.branch_id, into: %{} do
+            {facts.descriptor_digest, facts.branch_id}
+          end
+
+        Map.merge(output, %{"fork_point" => chain.fork_point, "branches" => branches})
+      else
+        output
+      end
+
+    %{"status" => "valid", "output" => output}
   end
 
   defp projected_chain_result({:error, %Error{code: code}}, _expectation),

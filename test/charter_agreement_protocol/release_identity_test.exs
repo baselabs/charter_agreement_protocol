@@ -81,15 +81,17 @@ defmodule CharterAgreementProtocol.ReleaseIdentityTest do
   end
 
   test "the current row records descriptor admission and preserves prior transitions" do
-    [latest, previous, prior | _] = Enum.reverse(ReleaseIdentity.compatibility())
+    [latest, patch, previous, prior | _] = Enum.reverse(ReleaseIdentity.compatibility())
     assert latest.verification_semantics == ReleaseIdentity.verification_semantics()
-    assert latest.package_versions == ["1.3.1"]
+    assert latest.package_versions == ["2.0.0"]
+    assert latest.protocol_revisions == [1, 2, 3, 8, 9]
+    assert patch.package_versions == ["1.3.1"]
     assert previous.package_versions == ["1.3.0"]
 
     assert [%{operation: "receipt.verify", direction: :green_to_green}] =
-             latest.transitions -- previous.transitions
+             patch.transitions -- previous.transitions
 
-    assert latest.protocol_revisions == [1, 2, 3, 8]
+    assert patch.protocol_revisions == [1, 2, 3, 8]
     assert Enum.any?(latest.transitions, &(&1.class == :admission))
     assert Enum.any?(latest.transitions, &(&1.class == :output_change))
     assert prior.package_versions == ["0.6.0", "1.0.0"]

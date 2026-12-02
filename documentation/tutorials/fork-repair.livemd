@@ -8,10 +8,7 @@ SPDX-License-Identifier: Apache-2.0
 Run this Livebook to reproduce a fork and verify the revision that repairs it.
 
 ```elixir
-Mix.install([
-  {:charter_agreement_protocol, "~> 1.3"},
-  {:charter_agreement_signer, "~> 1.4"}
-])
+Mix.install([{:charter_agreement_protocol, "~> 2.0"}])
 ```
 
 ## What this notebook does
@@ -21,38 +18,40 @@ different revisions that share the same revision number, so the charter forks. C
 the fork as evidence and refuses to pick a side. The parties then accept a repair revision
 that replaces both branches, and a single revision governs again.
 
-Artifacts are signed with
-[charter_agreement_signer](https://hex.pm/packages/charter_agreement_signer), as in the
-[charter tour](charter-tour.livemd), with one exception. The fork needs a party that signs
-something CAP's producer refuses to build, so one helper below signs those acceptances by
-hand with `:crypto`. That is the only raw signing in the notebook, and it exists only to
-play the misbehaving party.
+The parties use checked signing plans as in the
+[charter tour](charter-tour.livemd). One helper signs the competing
+acceptances by hand to play the misbehaving party.
 
 The same flow runs as a script in `examples/supplier_fork_demo.exs` in the repository. Demo
 keys only; never use them for anything real.
 
 ## Two parties and their descriptors
 
-The same demo key handle as the tour: a module with `sign/2` and `key_identity/1` over an
-in-memory Ed25519 key.
+The demo uses an in-memory Ed25519 key and the checked signing plan.
 
 ```elixir
 alias CharterAgreementProtocol, as: CAP
 alias CharterAgreementProtocol.{Acceptance, Canonicalization, Digest, Limits}
 
 defmodule DemoKey do
-  @behaviour CharterAgreementSigner
-
   def new(kid, seed_byte) do
     {public, private} = :crypto.generate_key(:eddsa, :ed25519, :binary.copy(<<seed_byte>>, 32))
     %{kid: kid, public: public, private: private}
   end
 
-  @impl true
   def sign(message, key), do: {:ok, :crypto.sign(:eddsa, :none, message, [key.private, :ed25519])}
 
-  @impl true
-  def key_identity(key), do: {:ok, {key.kid, key.public}}
+  def sign_artifact(kind, claims, key, context \\ nil) do
+    input = %{"kid" => key.kid, "claims" => claims, "public_key" => key.public}
+    limits = CharterAgreementProtocol.Limits.default()
+    profile = CharterAgreementProtocol.Capability.Profile.full()
+
+    with {:ok, plan} <-
+           CharterAgreementProtocol.prepare_signing(kind, input, context, limits, profile),
+         {:ok, signature} <- sign(plan.request.transcript, key) do
+      CharterAgreementProtocol.finish_signing(plan, signature)
+    end
+  end
 end
 
 issuer_key = DemoKey.new("issuer-key", 1)
@@ -82,7 +81,7 @@ publish = fn key ->
     "effective_from" => "2026-08-25T10:00:00Z"
   }
 
-  {:ok, %{descriptor: compact}} = CharterAgreementSigner.sign_descriptor(claims, {DemoKey, key})
+  {:ok, compact} = DemoKey.sign_artifact(:party_descriptor, claims, key)
   {:ok, decoded} = CAP.decode_party_descriptor(compact, Limits.default())
   %{key: key, compact: compact, digest: CAP.descriptor_digest(decoded)}
 end
@@ -186,10 +185,11 @@ end
 
 accept = fn rev, view ->
   for party <- parties do
-    {:ok, %{acceptance: compact}} =
-      CharterAgreementSigner.sign_acceptance(
+    {:ok, compact} =
+      DemoKey.sign_artifact(
+        :acceptance,
         acceptance_claims.(rev, party),
-        {DemoKey, party.key},
+        party.key,
         view
       )
 
@@ -228,11 +228,11 @@ eur_claims = acceptance_claims.(eur, issuer)
 %{
   producer:
     CAP.acceptance_signing_input(%{"kid" => issuer_key.kid, "claims" => eur_claims}, view),
-  signer: CharterAgreementSigner.sign_acceptance(eur_claims, {DemoKey, issuer_key}, view)
+  checked: DemoKey.sign_artifact(:acceptance, eur_claims, issuer_key, view)
 }
 ```
 
-Both refuse with `:signing_refused`, and the signer stops before it calls `sign/2`.
+Both return `:signing_refused` before any signature exists.
 Accepting EUR would mean the same party signed two different revisions at the same number,
 which is equivocation. The producer never builds that signature.
 
@@ -346,25 +346,25 @@ receipt_claims = fn rev ->
   }
 end
 
-{:ok, %{receipt: usd_receipt}} =
-  CharterAgreementSigner.sign_receipt(receipt_claims.(usd), {DemoKey, issuer_key}, contested)
+{:ok, usd_receipt} =
+  DemoKey.sign_artifact(:receipt, receipt_claims.(usd), issuer_key, contested)
 
 {:ok, receipt_facts} = CAP.verify_receipt(usd_receipt, contested, Limits.default())
-Map.take(receipt_facts, [:governing_match, :chain_conflict, :outcome])
+Map.take(receipt_facts, [:governing_match, :view_fork, :outcome])
 ```
 
 The receipt itself verifies. `governing_match` is `:undetermined` because no single
 revision governs at `occurred_at`, so CAP cannot say whether USD was the right one.
 
-`chain_conflict: :fork_evidenced` records the fork even though the counterparty
+`view_fork: :forked` records the fork even though the counterparty
 holds the USD revision as accepted.
 
-The receipt can also reveal a fork absent from the supplied chain view. Give the
-counterparty a view that never saw EUR and a receipt that names EUR:
+A receipt can name a revision absent from the supplied view. Give the
+counterparty a view that never saw EUR and a receipt naming EUR:
 
 ```elixir
-{:ok, %{receipt: eur_receipt}} =
-  CharterAgreementSigner.sign_receipt(receipt_claims.(eur), {DemoKey, issuer_key}, contested)
+{:ok, eur_receipt} =
+  DemoKey.sign_artifact(:receipt, receipt_claims.(eur), issuer_key, contested)
 
 {:ok, usd_only_view} =
   CAP.verify_chain(
@@ -376,13 +376,12 @@ counterparty a view that never saw EUR and a receipt that names EUR:
   )
 
 {:ok, unseen_facts} = CAP.verify_receipt(eur_receipt, usd_only_view, Limits.default())
-Map.take(unseen_facts, [:governing_match, :chain_conflict])
+Map.take(unseen_facts, [:governing_match, :view_fork, :named_revision])
 ```
 
-Now `chain_conflict` is `:fork_evidenced`. The receipt names a revision at a number this
-verifier already has an accepted revision for, so a fork exists somewhere outside this
-view. `governing_match` is `:mismatch` because in this view USD governs, and the receipt
-names EUR.
+The receipt reports `named_revision: :absent_at_or_below_head` and
+`view_fork: :none`. USD governs in the supplied view, so
+`governing_match` is `:mismatch`.
 
 ## The repair
 

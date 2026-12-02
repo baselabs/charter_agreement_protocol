@@ -2406,8 +2406,801 @@ defmodule CharterAgreementProtocol.ReleaseIdentity do
   }
   @compatibility @compatibility ++ [@receipt_release]
 
+  @verification_contract_transitions [
+    %{
+      class: :verdict_narrowing,
+      direction: :green_to_red,
+      operation: "chain.verify",
+      description: "Check caller pins against accepted charter revisions.",
+      witnesses: [
+        %{
+          entry_point: "corpus_runner",
+          baselines: ["hex:1.0.0", "npm:1.0.0"],
+          cases: ["chain-expect-head-mismatch"],
+          from: "valid",
+          to: "chain_head_mismatch"
+        },
+        %{
+          entry_point: "corpus_runner",
+          baselines: ["hex:1.0.0", "npm:1.0.0"],
+          cases: ["chain-expect-minimum-mismatch"],
+          from: "valid",
+          to: "chain_revision_below_minimum"
+        }
+      ]
+    },
+    %{
+      class: :admission,
+      direction: :red_to_green,
+      operation: "descriptor_chain.verify",
+      description: "Enforce descriptor floors and checkpoints, and report post-fork positions.",
+      witnesses: [
+        %{
+          entry_point: "corpus_runner",
+          baselines: ["hex:1.0.0", "npm:1.0.0"],
+          cases: ["descriptor-publication-chain-fork"],
+          from: "descriptor_chain_invalid",
+          to: "valid"
+        }
+      ]
+    },
+    %{
+      class: :error_code_change,
+      direction: :red_to_red,
+      operation: "descriptor_chain.verify",
+      description: "Enforce descriptor floors and checkpoints, and report post-fork positions.",
+      witnesses: [
+        %{
+          entry_point: "corpus_runner",
+          baselines: ["hex:1.0.0", "npm:1.0.0"],
+          cases: ["descriptor-checkpoint-missing"],
+          from: "descriptor_chain_invalid",
+          to: "descriptor_checkpoint_mismatch"
+        },
+        %{
+          entry_point: "corpus_runner",
+          baselines: ["hex:1.0.0", "npm:1.0.0"],
+          cases: ["descriptor-possession-no-downgrade"],
+          from: "descriptor_chain_invalid",
+          to: "descriptor_revision_downgrade"
+        }
+      ]
+    },
+    %{
+      class: :output_change,
+      direction: :green_to_green,
+      operation: "descriptor_chain.verify",
+      description: "Enforce descriptor floors and checkpoints, and report post-fork positions.",
+      witnesses: [
+        %{
+          entry_point: "corpus_runner",
+          baselines: ["hex:1.0.0", "npm:1.0.0"],
+          cases: ["descriptor-chain-signed-sibling-fork"],
+          from: "valid",
+          to: "valid",
+          outputs: %{
+            "after" => %{
+              "branches" => %{"sha-256:2Nz4vpMXy-kXxC_U94-cKBQuU_nknEoI6rf6t4rQOSI" => "sha-256:2Nz4vpMXy-kXxC_U94-cKBQuU_nknEoI6rf6t4rQOSI", "sha-256:o2XMA5n5wwlo6-4VJMJ8fI3D3mC6cCOsA2bNQgpZWis" => "sha-256:o2XMA5n5wwlo6-4VJMJ8fI3D3mC6cCOsA2bNQgpZWis"},
+              "fork_point" => "sha-256:1ynn3VZQs_pAZVjrnDn-DzEUMc8gJV0FMFV3SFONZIU",
+              "positions" => %{"sha-256:1ynn3VZQs_pAZVjrnDn-DzEUMc8gJV0FMFV3SFONZIU" => "superseded", "sha-256:2Nz4vpMXy-kXxC_U94-cKBQuU_nknEoI6rf6t4rQOSI" => "contested", "sha-256:o2XMA5n5wwlo6-4VJMJ8fI3D3mC6cCOsA2bNQgpZWis" => "contested"},
+              "sibling_descriptors" => ["sha-256:2Nz4vpMXy-kXxC_U94-cKBQuU_nknEoI6rf6t4rQOSI", "sha-256:o2XMA5n5wwlo6-4VJMJ8fI3D3mC6cCOsA2bNQgpZWis"],
+              "topology" => "forked"
+            },
+            "before" => %{
+              "positions" => %{"sha-256:1ynn3VZQs_pAZVjrnDn-DzEUMc8gJV0FMFV3SFONZIU" => "contested", "sha-256:2Nz4vpMXy-kXxC_U94-cKBQuU_nknEoI6rf6t4rQOSI" => "contested", "sha-256:o2XMA5n5wwlo6-4VJMJ8fI3D3mC6cCOsA2bNQgpZWis" => "contested"},
+              "sibling_descriptors" => ["sha-256:2Nz4vpMXy-kXxC_U94-cKBQuU_nknEoI6rf6t4rQOSI", "sha-256:o2XMA5n5wwlo6-4VJMJ8fI3D3mC6cCOsA2bNQgpZWis"],
+              "topology" => "forked"
+            }
+          }
+        }
+      ]
+    },
+    %{
+      class: :admission,
+      direction: :red_to_green,
+      operation: "descriptor_publication.verify",
+      description: "Verify revision-9 publications and an expected party identity.",
+      witnesses: [
+        %{
+          entry_point: "corpus_runner",
+          baselines: ["hex:1.0.0", "npm:1.0.0"],
+          cases: ["descriptor-publication-possession-history"],
+          from: "invalid_type",
+          to: "valid"
+        }
+      ]
+    },
+    %{
+      class: :error_code_change,
+      direction: :red_to_red,
+      operation: "descriptor_publication.verify",
+      description: "Verify revision-9 publications and an expected party identity.",
+      witnesses: [
+        %{
+          entry_point: "corpus_runner",
+          baselines: ["hex:1.0.0", "npm:1.0.0"],
+          cases: ["descriptor-publication-party-pin-mismatch"],
+          from: "invalid_type",
+          to: "descriptor_party_mismatch"
+        },
+        %{
+          entry_point: "corpus_runner",
+          baselines: ["hex:1.0.0", "npm:1.0.0"],
+          cases: ["descriptor-publication-legacy-wrapper-refused"],
+          from: "invalid_type",
+          to: "descriptor_publication_invalid"
+        }
+      ]
+    },
+    %{
+      class: :admission,
+      direction: :red_to_green,
+      operation: "party_descriptor.verify",
+      description: "Verify canonical descriptor claims and their possession signatures.",
+      witnesses: [
+        %{
+          entry_point: "corpus_runner",
+          baselines: ["hex:1.0.0", "npm:1.0.0"],
+          cases: ["descriptor-possession-opens-promise"],
+          from: "protected_header_invalid",
+          to: "valid"
+        }
+      ]
+    },
+    %{
+      class: :error_code_change,
+      direction: :red_to_red,
+      operation: "party_descriptor.verify",
+      description: "Verify canonical descriptor claims and their possession signatures.",
+      witnesses: [
+        %{
+          entry_point: "corpus_runner",
+          baselines: ["hex:1.0.0", "npm:1.0.0"],
+          cases: ["descriptor-possession-binds-claims"],
+          from: "protected_header_invalid",
+          to: "descriptor_possession_invalid"
+        }
+      ]
+    },
+    %{
+      class: :admission,
+      direction: :red_to_green,
+      operation: "receipt.decode",
+      description: "Decode canonical receipt claims without chain context.",
+      witnesses: [
+        %{
+          entry_point: "corpus_runner",
+          baselines: ["hex:1.0.0", "npm:1.0.0"],
+          cases: ["receipt-claims-decode"],
+          from: "invalid_type",
+          to: "valid"
+        }
+      ]
+    },
+    %{
+      class: :error_code_change,
+      direction: :red_to_red,
+      operation: "receipt.decode",
+      description: "Decode canonical receipt claims without chain context.",
+      witnesses: [
+        %{
+          entry_point: "corpus_runner",
+          baselines: ["hex:1.0.0", "npm:1.0.0"],
+          cases: ["receipt-claims-decode-framing"],
+          from: "invalid_type",
+          to: "compact_invalid"
+        }
+      ]
+    },
+    %{
+      class: :admission,
+      direction: :red_to_green,
+      operation: "receipt.inspect",
+      description: "Identify the exact signed receipt compact.",
+      witnesses: [
+        %{
+          entry_point: "corpus_runner",
+          baselines: ["hex:1.0.0", "npm:1.0.0"],
+          cases: ["receipt-inspect-missing-algorithms"],
+          from: "invalid_profile",
+          to: "valid"
+        },
+        %{
+          entry_point: "corpus_runner",
+          baselines: ["hex:1.0.0", "npm:1.0.0"],
+          cases: ["receipt-inspect-artifact-byte-exact", "receipt-inspect-empty-profile", "receipt-inspect-missing-revisions", "receipt-inspection-contested-ed25519", "receipt-inspection-different-deployment-ed25519", "receipt-inspection-grant-differs-ed25519", "receipt-inspection-grant-differs-mldsa65", "receipt-inspection-host-without-digest-ed25519", "receipt-inspection-matched-ed25519", "receipt-inspection-matched-mldsa65", "receipt-inspection-terminated-ed25519", "receipt-inspection-unrecognized-ed25519", "receipt-inspection-unrecognized-mldsa65"],
+          from: "invalid_type",
+          to: "valid"
+        }
+      ]
+    },
+    %{
+      class: :admission,
+      direction: :red_to_green,
+      operation: "receipt.verify",
+      description: "Verify receipt signatures and report the named revision and view fork separately.",
+      witnesses: [
+        %{
+          entry_point: "corpus_runner",
+          baselines: ["hex:1.0.0", "npm:1.0.0"],
+          cases: ["assignment-receipt-contested-holder", "assignment-receipt-latest-holder-after-close", "assignment-receipt-new-holder", "assignment-receipt-predecessor-resumes", "receipt-matches-accepted-quorum"],
+          from: "chain_invalid",
+          to: "valid"
+        },
+        %{
+          entry_point: "corpus_runner",
+          baselines: ["hex:1.0.0", "npm:1.0.0"],
+          cases: ["signer-scope-receipt-matched-ed25519", "signer-scope-receipt-matched-mldsa65", "signer-scope-receipt-outside-ed25519", "signer-scope-receipt-outside-mldsa65", "signer-scope-receipt-unverified-unrecognized-revision-ed25519", "signer-scope-receipt-unverified-unrecognized-revision-mldsa65"],
+          from: "protected_header_invalid",
+          to: "valid"
+        }
+      ]
+    },
+    %{
+      class: :error_code_change,
+      direction: :red_to_red,
+      operation: "receipt.verify",
+      description: "Verify receipt signatures and report the named revision and view fork separately.",
+      witnesses: [
+        %{
+          entry_point: "corpus_runner",
+          baselines: ["hex:1.0.0", "npm:1.0.0"],
+          cases: ["receipt-profile-revision-only-algorithm-outside"],
+          from: "algorithm_outside_profile",
+          to: "signature_unverifiable"
+        },
+        %{
+          entry_point: "corpus_runner",
+          baselines: ["hex:1.0.0", "npm:1.0.0"],
+          cases: ["receipt-profile-revision-only-revision-outside"],
+          from: "revision_outside_profile",
+          to: "signature_unverifiable"
+        },
+        %{
+          entry_point: "corpus_runner",
+          baselines: ["hex:1.0.0", "npm:1.0.0"],
+          cases: ["receipt-bare-revision-eight-descriptive", "receipt-rejects-revision-eight-envelope", "signer-scope-receipt-unverified-bare-revision-ed25519", "signer-scope-receipt-unverified-bare-revision-mldsa65"],
+          from: "unknown_member",
+          to: "signature_unverifiable"
+        }
+      ]
+    },
+    %{
+      class: :output_change,
+      direction: :green_to_green,
+      operation: "receipt.verify",
+      description: "Verify receipt signatures and report the named revision and view fork separately.",
+      witnesses: [
+        %{
+          entry_point: "corpus_runner",
+          baselines: ["hex:1.0.0", "npm:1.0.0"],
+          cases: ["receipt-partial-view-missing-revision"],
+          from: "valid",
+          to: "valid",
+          outputs: %{
+            "after" => %{
+              "decision" => "accepted",
+              "deployment_digest_matched" => false,
+              "governing_match" => "mismatch",
+              "named_revision" => "absent_above_head",
+              "optional_extensions_retained" => [],
+              "outcome" => "effect_committed",
+              "receipt_digest" => "sha-256:F9hU14FT7VoLVcWLxt59RMiThodd507LFDEIhpch8Yg",
+              "revision_digest" => "sha-256:kkvNA6mMTl4q91lBYkjT3lIhMfbNeyuMKh5CePdOmWI",
+              "revision_number" => 2,
+              "view_fork" => "none"
+            },
+            "before" => %{
+              "chain_conflict" => "none",
+              "decision" => "accepted",
+              "deployment_digest_matched" => false,
+              "governing_match" => "mismatch",
+              "optional_extensions_retained" => [],
+              "outcome" => "effect_committed",
+              "receipt_digest" => "sha-256:F9hU14FT7VoLVcWLxt59RMiThodd507LFDEIhpch8Yg",
+              "revision_digest" => "sha-256:kkvNA6mMTl4q91lBYkjT3lIhMfbNeyuMKh5CePdOmWI",
+              "revision_number" => 2
+            }
+          }
+        },
+        %{
+          entry_point: "corpus_runner",
+          baselines: ["hex:1.0.0", "npm:1.0.0"],
+          cases: ["receipt-hidden-sibling-conflict"],
+          from: "valid",
+          to: "valid",
+          outputs: %{
+            "after" => %{
+              "decision" => "accepted",
+              "deployment_digest_matched" => false,
+              "governing_match" => "mismatch",
+              "named_revision" => "absent_at_or_below_head",
+              "optional_extensions_retained" => [],
+              "outcome" => "effect_committed",
+              "receipt_digest" => "sha-256:fElnkJv2iqzX-8N4FYreOG7CJGI70UAEGtdPXzn5seo",
+              "revision_digest" => "sha-256:b5pTy0xzzAFNR7GeNqjBrOZMr9of4pa4NRSKzL0aPmA",
+              "revision_number" => 1,
+              "view_fork" => "none"
+            },
+            "before" => %{
+              "chain_conflict" => "fork_evidenced",
+              "decision" => "accepted",
+              "deployment_digest_matched" => false,
+              "governing_match" => "mismatch",
+              "optional_extensions_retained" => [],
+              "outcome" => "effect_committed",
+              "receipt_digest" => "sha-256:fElnkJv2iqzX-8N4FYreOG7CJGI70UAEGtdPXzn5seo",
+              "revision_digest" => "sha-256:b5pTy0xzzAFNR7GeNqjBrOZMr9of4pa4NRSKzL0aPmA",
+              "revision_number" => 1
+            }
+          }
+        },
+        %{
+          entry_point: "corpus_runner",
+          baselines: ["hex:1.0.0", "npm:1.0.0"],
+          cases: ["receipt-partial-view-missing-acceptance"],
+          from: "valid",
+          to: "valid",
+          outputs: %{
+            "after" => %{
+              "decision" => "accepted",
+              "deployment_digest_matched" => false,
+              "governing_match" => "mismatch",
+              "named_revision" => "proposed",
+              "optional_extensions_retained" => [],
+              "outcome" => "effect_committed",
+              "receipt_digest" => "sha-256:F9hU14FT7VoLVcWLxt59RMiThodd507LFDEIhpch8Yg",
+              "revision_digest" => "sha-256:kkvNA6mMTl4q91lBYkjT3lIhMfbNeyuMKh5CePdOmWI",
+              "revision_number" => 2,
+              "view_fork" => "none"
+            },
+            "before" => %{
+              "chain_conflict" => "none",
+              "decision" => "accepted",
+              "deployment_digest_matched" => false,
+              "governing_match" => "mismatch",
+              "optional_extensions_retained" => [],
+              "outcome" => "effect_committed",
+              "receipt_digest" => "sha-256:F9hU14FT7VoLVcWLxt59RMiThodd507LFDEIhpch8Yg",
+              "revision_digest" => "sha-256:kkvNA6mMTl4q91lBYkjT3lIhMfbNeyuMKh5CePdOmWI",
+              "revision_number" => 2
+            }
+          }
+        },
+        %{
+          entry_point: "corpus_runner",
+          baselines: ["hex:1.0.0", "npm:1.0.0"],
+          cases: ["receipt-observed-after-occurrence"],
+          from: "valid",
+          to: "valid",
+          outputs: %{
+            "after" => %{
+              "decision" => "accepted",
+              "deployment_digest_matched" => true,
+              "governing_match" => "match",
+              "issuer_time_ordering" => "before",
+              "named_revision" => "accepted",
+              "optional_extensions_retained" => [],
+              "outcome" => "effect_committed",
+              "receipt_digest" => "sha-256:JoRc8t1bVU1oPm2nc-9amuozGLa4DDTepUgxIbgd3sU",
+              "revision_digest" => "sha-256:vLo_Yj0MvD0Zt2vQVuQT98skrV7AM10cRZOIR8RX_9E",
+              "revision_number" => 1,
+              "view_fork" => "none"
+            },
+            "before" => %{
+              "chain_conflict" => "none",
+              "decision" => "accepted",
+              "deployment_digest_matched" => true,
+              "governing_match" => "match",
+              "optional_extensions_retained" => [],
+              "outcome" => "effect_committed",
+              "receipt_digest" => "sha-256:JoRc8t1bVU1oPm2nc-9amuozGLa4DDTepUgxIbgd3sU",
+              "revision_digest" => "sha-256:vLo_Yj0MvD0Zt2vQVuQT98skrV7AM10cRZOIR8RX_9E",
+              "revision_number" => 1
+            }
+          }
+        },
+        %{
+          entry_point: "corpus_runner",
+          baselines: ["hex:1.0.0", "npm:1.0.0"],
+          cases: ["receipt-indexed-price-observation-quarantine"],
+          from: "valid",
+          to: "valid",
+          outputs: %{
+            "after" => %{
+              "decision" => "accepted",
+              "deployment_digest_matched" => true,
+              "governing_match" => "match",
+              "named_revision" => "accepted",
+              "optional_extensions_retained" => ["com.example/pricing-indexed-observation", "org.invalid/receipt-evidence"],
+              "outcome" => "effect_committed",
+              "receipt_digest" => "sha-256:oK3j8nOIWNDbBCqEhTQegNwh5ov1uzPLZ7DGccofobg",
+              "revision_digest" => "sha-256:vLo_Yj0MvD0Zt2vQVuQT98skrV7AM10cRZOIR8RX_9E",
+              "revision_number" => 1,
+              "view_fork" => "none"
+            },
+            "before" => %{
+              "chain_conflict" => "none",
+              "decision" => "accepted",
+              "deployment_digest_matched" => true,
+              "governing_match" => "match",
+              "optional_extensions_retained" => ["com.example/pricing-indexed-observation", "org.invalid/receipt-evidence"],
+              "outcome" => "effect_committed",
+              "receipt_digest" => "sha-256:oK3j8nOIWNDbBCqEhTQegNwh5ov1uzPLZ7DGccofobg",
+              "revision_digest" => "sha-256:vLo_Yj0MvD0Zt2vQVuQT98skrV7AM10cRZOIR8RX_9E",
+              "revision_number" => 1
+            }
+          }
+        },
+        %{
+          entry_point: "corpus_runner",
+          baselines: ["hex:1.0.0", "npm:1.0.0"],
+          cases: ["receipt-before-termination-instant"],
+          from: "valid",
+          to: "valid",
+          outputs: %{
+            "after" => %{
+              "decision" => "accepted",
+              "deployment_digest_matched" => true,
+              "governing_match" => "match",
+              "named_revision" => "accepted",
+              "optional_extensions_retained" => [],
+              "outcome" => "effect_committed",
+              "receipt_digest" => "sha-256:BMqUPLjwE5BCuzszynHGE7T0O0We8tT4DGPWBwvjtN4",
+              "revision_digest" => "sha-256:j9vaSLLwxMwF1zzLniUdZwUUAB6aTGEvwMRzP526s3o",
+              "revision_number" => 1,
+              "view_fork" => "none"
+            },
+            "before" => %{
+              "chain_conflict" => "none",
+              "decision" => "accepted",
+              "deployment_digest_matched" => true,
+              "governing_match" => "match",
+              "optional_extensions_retained" => [],
+              "outcome" => "effect_committed",
+              "receipt_digest" => "sha-256:BMqUPLjwE5BCuzszynHGE7T0O0We8tT4DGPWBwvjtN4",
+              "revision_digest" => "sha-256:j9vaSLLwxMwF1zzLniUdZwUUAB6aTGEvwMRzP526s3o",
+              "revision_number" => 1
+            }
+          }
+        },
+        %{
+          entry_point: "corpus_runner",
+          baselines: ["hex:1.0.0", "npm:1.0.0"],
+          cases: ["receipt-complete-successor-view"],
+          from: "valid",
+          to: "valid",
+          outputs: %{
+            "after" => %{
+              "decision" => "accepted",
+              "deployment_digest_matched" => true,
+              "governing_match" => "match",
+              "named_revision" => "accepted",
+              "optional_extensions_retained" => [],
+              "outcome" => "effect_committed",
+              "receipt_digest" => "sha-256:F9hU14FT7VoLVcWLxt59RMiThodd507LFDEIhpch8Yg",
+              "revision_digest" => "sha-256:kkvNA6mMTl4q91lBYkjT3lIhMfbNeyuMKh5CePdOmWI",
+              "revision_number" => 2,
+              "view_fork" => "none"
+            },
+            "before" => %{
+              "chain_conflict" => "none",
+              "decision" => "accepted",
+              "deployment_digest_matched" => true,
+              "governing_match" => "match",
+              "optional_extensions_retained" => [],
+              "outcome" => "effect_committed",
+              "receipt_digest" => "sha-256:F9hU14FT7VoLVcWLxt59RMiThodd507LFDEIhpch8Yg",
+              "revision_digest" => "sha-256:kkvNA6mMTl4q91lBYkjT3lIhMfbNeyuMKh5CePdOmWI",
+              "revision_number" => 2
+            }
+          }
+        },
+        %{
+          entry_point: "corpus_runner",
+          baselines: ["hex:1.0.0", "npm:1.0.0"],
+          cases: ["receipt-signed-governing-match"],
+          from: "valid",
+          to: "valid",
+          outputs: %{
+            "after" => %{
+              "decision" => "accepted",
+              "deployment_digest_matched" => true,
+              "governing_match" => "match",
+              "named_revision" => "accepted",
+              "optional_extensions_retained" => [],
+              "outcome" => "effect_committed",
+              "receipt_digest" => "sha-256:JoRc8t1bVU1oPm2nc-9amuozGLa4DDTepUgxIbgd3sU",
+              "revision_digest" => "sha-256:vLo_Yj0MvD0Zt2vQVuQT98skrV7AM10cRZOIR8RX_9E",
+              "revision_number" => 1,
+              "view_fork" => "none"
+            },
+            "before" => %{
+              "chain_conflict" => "none",
+              "decision" => "accepted",
+              "deployment_digest_matched" => true,
+              "governing_match" => "match",
+              "optional_extensions_retained" => [],
+              "outcome" => "effect_committed",
+              "receipt_digest" => "sha-256:JoRc8t1bVU1oPm2nc-9amuozGLa4DDTepUgxIbgd3sU",
+              "revision_digest" => "sha-256:vLo_Yj0MvD0Zt2vQVuQT98skrV7AM10cRZOIR8RX_9E",
+              "revision_number" => 1
+            }
+          }
+        },
+        %{
+          entry_point: "corpus_runner",
+          baselines: ["hex:1.0.0", "npm:1.0.0"],
+          cases: ["receipt-mldsa65-rev3-valid"],
+          from: "valid",
+          to: "valid",
+          outputs: %{
+            "after" => %{
+              "decision" => "accepted",
+              "deployment_digest_matched" => true,
+              "governing_match" => "match",
+              "named_revision" => "accepted",
+              "optional_extensions_retained" => [],
+              "outcome" => "effect_committed",
+              "receipt_digest" => "sha-256:kVem6HhqBQCMtxW6i5JSUBpBktWfnSjY06pk01LRe2Q",
+              "revision_digest" => "sha-256:67C7UYk5Pg3P9hZup4zb_zuLcY2VoqqoITX-Z2q3R3Y",
+              "revision_number" => 1,
+              "view_fork" => "none"
+            },
+            "before" => %{
+              "chain_conflict" => "none",
+              "decision" => "accepted",
+              "deployment_digest_matched" => true,
+              "governing_match" => "match",
+              "optional_extensions_retained" => [],
+              "outcome" => "effect_committed",
+              "receipt_digest" => "sha-256:kVem6HhqBQCMtxW6i5JSUBpBktWfnSjY06pk01LRe2Q",
+              "revision_digest" => "sha-256:67C7UYk5Pg3P9hZup4zb_zuLcY2VoqqoITX-Z2q3R3Y",
+              "revision_number" => 1
+            }
+          }
+        },
+        %{
+          entry_point: "corpus_runner",
+          baselines: ["hex:1.0.0", "npm:1.0.0"],
+          cases: ["receipt-profile-narrow-valid"],
+          from: "valid",
+          to: "valid",
+          outputs: %{
+            "after" => %{
+              "decision" => "accepted",
+              "deployment_digest_matched" => true,
+              "governing_match" => "match",
+              "named_revision" => "accepted",
+              "optional_extensions_retained" => [],
+              "outcome" => "effect_committed",
+              "receipt_digest" => "sha-256:rxsNtvgTZQfg4rtv1eWnAX5uvPavgX-1mzgVB14ntJw",
+              "revision_digest" => "sha-256:j9vaSLLwxMwF1zzLniUdZwUUAB6aTGEvwMRzP526s3o",
+              "revision_number" => 1,
+              "view_fork" => "none"
+            },
+            "before" => %{
+              "chain_conflict" => "none",
+              "decision" => "accepted",
+              "deployment_digest_matched" => true,
+              "governing_match" => "match",
+              "optional_extensions_retained" => [],
+              "outcome" => "effect_committed",
+              "receipt_digest" => "sha-256:rxsNtvgTZQfg4rtv1eWnAX5uvPavgX-1mzgVB14ntJw",
+              "revision_digest" => "sha-256:j9vaSLLwxMwF1zzLniUdZwUUAB6aTGEvwMRzP526s3o",
+              "revision_number" => 1
+            }
+          }
+        },
+        %{
+          entry_point: "corpus_runner",
+          baselines: ["hex:1.0.0", "npm:1.0.0"],
+          cases: ["receipt-outcome-indeterminate"],
+          from: "valid",
+          to: "valid",
+          outputs: %{
+            "after" => %{
+              "decision" => "accepted",
+              "deployment_digest_matched" => true,
+              "governing_match" => "match",
+              "named_revision" => "accepted",
+              "optional_extensions_retained" => [],
+              "outcome" => "indeterminate",
+              "receipt_digest" => "sha-256:HyF3mg7NKG2d21QlLKxaHzT1oGjRhO4u73i7CTCZqa4",
+              "revision_digest" => "sha-256:vLo_Yj0MvD0Zt2vQVuQT98skrV7AM10cRZOIR8RX_9E",
+              "revision_number" => 1,
+              "view_fork" => "none"
+            },
+            "before" => %{
+              "chain_conflict" => "none",
+              "decision" => "accepted",
+              "deployment_digest_matched" => true,
+              "governing_match" => "match",
+              "optional_extensions_retained" => [],
+              "outcome" => "indeterminate",
+              "receipt_digest" => "sha-256:HyF3mg7NKG2d21QlLKxaHzT1oGjRhO4u73i7CTCZqa4",
+              "revision_digest" => "sha-256:vLo_Yj0MvD0Zt2vQVuQT98skrV7AM10cRZOIR8RX_9E",
+              "revision_number" => 1
+            }
+          }
+        },
+        %{
+          entry_point: "corpus_runner",
+          baselines: ["hex:1.0.0", "npm:1.0.0"],
+          cases: ["receipt-after-termination-instant"],
+          from: "valid",
+          to: "valid",
+          outputs: %{
+            "after" => %{
+              "decision" => "accepted",
+              "deployment_digest_matched" => true,
+              "governing_match" => "mismatch",
+              "named_revision" => "accepted",
+              "optional_extensions_retained" => [],
+              "outcome" => "effect_committed",
+              "receipt_digest" => "sha-256:M_38vF65GbxoApU4KFVus05kBlTyqpHvMzDa03vd6_0",
+              "revision_digest" => "sha-256:j9vaSLLwxMwF1zzLniUdZwUUAB6aTGEvwMRzP526s3o",
+              "revision_number" => 1,
+              "view_fork" => "none"
+            },
+            "before" => %{
+              "chain_conflict" => "none",
+              "decision" => "accepted",
+              "deployment_digest_matched" => true,
+              "governing_match" => "mismatch",
+              "optional_extensions_retained" => [],
+              "outcome" => "effect_committed",
+              "receipt_digest" => "sha-256:M_38vF65GbxoApU4KFVus05kBlTyqpHvMzDa03vd6_0",
+              "revision_digest" => "sha-256:j9vaSLLwxMwF1zzLniUdZwUUAB6aTGEvwMRzP526s3o",
+              "revision_number" => 1
+            }
+          }
+        },
+        %{
+          entry_point: "corpus_runner",
+          baselines: ["hex:1.0.0", "npm:1.0.0"],
+          cases: ["receipt-after-termination-mismatch", "receipt-artifact-byte-exact", "receipt-verify-empty-profile", "receipt-verify-missing-algorithms", "receipt-verify-missing-revisions"],
+          from: "valid",
+          to: "valid",
+          outputs: %{
+            "after" => %{
+              "decision" => "accepted",
+              "deployment_digest_matched" => true,
+              "governing_match" => "mismatch",
+              "named_revision" => "accepted",
+              "optional_extensions_retained" => [],
+              "outcome" => "effect_committed",
+              "receipt_digest" => "sha-256:uI00Qi5xSUdZS0ypbEnI5UuKCR7ZEdm4DPtjvhp8DEU",
+              "revision_digest" => "sha-256:j9vaSLLwxMwF1zzLniUdZwUUAB6aTGEvwMRzP526s3o",
+              "revision_number" => 1,
+              "view_fork" => "none"
+            },
+            "before" => %{
+              "chain_conflict" => "none",
+              "decision" => "accepted",
+              "deployment_digest_matched" => true,
+              "governing_match" => "mismatch",
+              "optional_extensions_retained" => [],
+              "outcome" => "effect_committed",
+              "receipt_digest" => "sha-256:uI00Qi5xSUdZS0ypbEnI5UuKCR7ZEdm4DPtjvhp8DEU",
+              "revision_digest" => "sha-256:j9vaSLLwxMwF1zzLniUdZwUUAB6aTGEvwMRzP526s3o",
+              "revision_number" => 1
+            }
+          }
+        },
+        %{
+          entry_point: "corpus_runner",
+          baselines: ["hex:1.0.0", "npm:1.0.0"],
+          cases: ["receipt-at-termination-instant"],
+          from: "valid",
+          to: "valid",
+          outputs: %{
+            "after" => %{
+              "decision" => "accepted",
+              "deployment_digest_matched" => true,
+              "governing_match" => "mismatch",
+              "named_revision" => "accepted",
+              "optional_extensions_retained" => [],
+              "outcome" => "effect_committed",
+              "receipt_digest" => "sha-256:wUlTVf0I0WN7lQ_OSjD8Aiqk8YjJdIowTcNxbx7Qn-4",
+              "revision_digest" => "sha-256:j9vaSLLwxMwF1zzLniUdZwUUAB6aTGEvwMRzP526s3o",
+              "revision_number" => 1,
+              "view_fork" => "none"
+            },
+            "before" => %{
+              "chain_conflict" => "none",
+              "decision" => "accepted",
+              "deployment_digest_matched" => true,
+              "governing_match" => "mismatch",
+              "optional_extensions_retained" => [],
+              "outcome" => "effect_committed",
+              "receipt_digest" => "sha-256:wUlTVf0I0WN7lQ_OSjD8Aiqk8YjJdIowTcNxbx7Qn-4",
+              "revision_digest" => "sha-256:j9vaSLLwxMwF1zzLniUdZwUUAB6aTGEvwMRzP526s3o",
+              "revision_number" => 1
+            }
+          }
+        },
+        %{
+          entry_point: "corpus_runner",
+          baselines: ["hex:1.0.0", "npm:1.0.0"],
+          cases: ["receipt-accepted-revision-in-fork"],
+          from: "valid",
+          to: "valid",
+          outputs: %{
+            "after" => %{
+              "decision" => "accepted",
+              "deployment_digest_matched" => true,
+              "governing_match" => "undetermined",
+              "named_revision" => "accepted",
+              "optional_extensions_retained" => [],
+              "outcome" => "effect_committed",
+              "receipt_digest" => "sha-256:uI00Qi5xSUdZS0ypbEnI5UuKCR7ZEdm4DPtjvhp8DEU",
+              "revision_digest" => "sha-256:j9vaSLLwxMwF1zzLniUdZwUUAB6aTGEvwMRzP526s3o",
+              "revision_number" => 1,
+              "view_fork" => "forked"
+            },
+            "before" => %{
+              "chain_conflict" => "none",
+              "decision" => "accepted",
+              "deployment_digest_matched" => true,
+              "governing_match" => "undetermined",
+              "optional_extensions_retained" => [],
+              "outcome" => "effect_committed",
+              "receipt_digest" => "sha-256:uI00Qi5xSUdZS0ypbEnI5UuKCR7ZEdm4DPtjvhp8DEU",
+              "revision_digest" => "sha-256:j9vaSLLwxMwF1zzLniUdZwUUAB6aTGEvwMRzP526s3o",
+              "revision_number" => 1
+            }
+          }
+        }
+      ]
+    },
+    %{
+      class: :verdict_narrowing,
+      direction: :green_to_red,
+      operation: "signing.prepare",
+      description: "Require an accepted chain revision for receipt preparation.",
+      witnesses: [
+        %{
+          entry_point: "corpus_runner",
+          baselines: ["hex:1.0.0", "npm:1.0.0"],
+          cases: ["signing-bare-revision-receipt"],
+          from: "valid",
+          to: "signing_refused"
+        }
+      ]
+    }
+  ]
+
+  @changed_verification_cases MapSet.new(
+                                 for transition <- @verification_contract_transitions,
+                                     witness <- transition.witnesses,
+                                     id <- witness.cases,
+                                     do: id
+                               )
+
+  @retained_transitions Enum.flat_map(@receipt_release.transitions, fn transition ->
+                          witnesses =
+                            transition
+                            |> Map.fetch!(:witnesses)
+                            |> Enum.flat_map(fn witness ->
+                              remaining = Enum.reject(witness.cases, &MapSet.member?(@changed_verification_cases, &1))
+                              if remaining == [], do: [], else: [%{witness | cases: remaining}]
+                            end)
+
+                          if witnesses == [], do: [], else: [%{transition | witnesses: witnesses}]
+                        end)
+
+  @verification_contract_release %{
+    package_versions: ["2.0.0"],
+    verification_semantics: 8,
+    census_digest: @receipt_release.census_digest,
+    protocol_revisions: [1, 2, 3, 8, 9],
+    transitions: @retained_transitions ++ @verification_contract_transitions
+  }
+  @compatibility @compatibility ++ [@verification_contract_release]
+
   @manifest_version 1
-  @verification_semantics 7
+  @verification_semantics 8
 
   @typedoc "One recorded compatibility change between releases."
   @type transition :: %{

@@ -1,7 +1,7 @@
 defmodule CharterAgreementProtocol.MixProject do
   use Mix.Project
 
-  @version "1.3.1"
+  @version "2.0.0"
   @source_url "https://github.com/baselabs/charter_agreement_protocol"
 
   def project do
@@ -159,6 +159,7 @@ defmodule CharterAgreementProtocol.MixProject do
         {"docs/adr/0007-release-identity.md", filename: "release-identity"},
         {"docs/adr/0008-pre-sign-check.md", filename: "pre-sign-check"},
         {"docs/adr/0009-receipt-inspection.md", filename: "receipt-inspection"},
+        {"docs/adr/0010-verification-contract.md", filename: "verification-contract"},
         "spec/core.md",
         "spec/requirements.md",
         "spec/security-considerations.md",

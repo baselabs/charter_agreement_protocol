@@ -24,13 +24,45 @@ defmodule CharterAgreementProtocol.HistoricalDifferentialGate do
   # case id and the verdict it carried when frozen vs. under the current
   # package; entries that stop firing fail the gate (a transition that
   # silently disappeared is drift, not compatibility).
+  # Frozen input identities remain unchanged. Record changes in their current replay.
+  @common_receipt_and_fork_projections %{
+    "descriptor-chain-signed-sibling-fork" => {"valid", "valid"},
+    "receipt-hidden-sibling-conflict" => {"valid", "valid"},
+    "receipt-indexed-price-observation-quarantine" => {"valid", "valid"},
+    "receipt-outcome-indeterminate" => {"valid", "valid"},
+    "receipt-signed-governing-match" => {"valid", "valid"}
+  }
+
+  @additional_receipt_projections %{
+    "receipt-after-termination-mismatch" => {"valid", "valid"},
+    "receipt-profile-narrow-valid" => {"valid", "valid"},
+    "receipt-profile-revision-only-algorithm-outside" => {"algorithm_outside_profile", "signature_unverifiable"},
+    "receipt-profile-revision-only-revision-outside" => {"revision_outside_profile", "signature_unverifiable"}
+  }
+
+  @scoped_receipt_transitions %{
+    "receipt-artifact-byte-exact" => {"valid", "valid"},
+    "receipt-verify-empty-profile" => {"valid", "valid"},
+    "receipt-verify-missing-algorithms" => {"valid", "valid"},
+    "receipt-verify-missing-revisions" => {"valid", "valid"},
+    "signing-bare-revision-receipt" => {"valid", "signing_refused"}
+  }
+
+  @legacy_preparation_transitions %{
+    "receipt-mldsa65-rev3-valid" => {"valid", "valid"}
+  }
+
   @expected_disagreements %{
-    "v0.2.0" => %{
-      "descriptor-rev3-fails-closed" => {"protected_header_invalid", "valid"}
-    },
-    "v0.2.1" => %{
-      "descriptor-rev3-fails-closed" => {"protected_header_invalid", "valid"}
-    }
+    "v0.1.0" => @common_receipt_and_fork_projections,
+    "v0.2.0" => Map.put(@common_receipt_and_fork_projections, "descriptor-rev3-fails-closed", {"protected_header_invalid", "valid"}),
+    "v0.2.1" => Map.put(@common_receipt_and_fork_projections, "descriptor-rev3-fails-closed", {"protected_header_invalid", "valid"}),
+    "v0.3.0" => Enum.reduce([@common_receipt_and_fork_projections, @legacy_preparation_transitions], %{}, &Map.merge/2),
+    "v0.3.2" => Enum.reduce([@common_receipt_and_fork_projections, @legacy_preparation_transitions], %{}, &Map.merge/2),
+    "v0.4.0" => Enum.reduce([@common_receipt_and_fork_projections, @legacy_preparation_transitions], %{}, &Map.merge/2),
+    "v0.4.1" => Enum.reduce([@common_receipt_and_fork_projections, @legacy_preparation_transitions], %{}, &Map.merge/2),
+    "v0.5.0" => Enum.reduce([@common_receipt_and_fork_projections, @additional_receipt_projections, @legacy_preparation_transitions], %{}, &Map.merge/2),
+    "v0.6.0" => Enum.reduce([@common_receipt_and_fork_projections, @additional_receipt_projections, @scoped_receipt_transitions, @legacy_preparation_transitions], %{}, &Map.merge/2),
+    "v1.0.0" => Enum.reduce([@common_receipt_and_fork_projections, @additional_receipt_projections, @scoped_receipt_transitions, @legacy_preparation_transitions], %{}, &Map.merge/2)
   }
 
   @expected_packages %{

@@ -16,6 +16,7 @@ defmodule CharterAgreementProtocol.Conformance.Runner do
     Canonicalization,
     Capability.Profile,
     Chain,
+    CompactJws,
     CharterRevision,
     DescriptorChain,
     DescriptorPublication,
@@ -158,7 +159,7 @@ defmodule CharterAgreementProtocol.Conformance.Runner do
   end
 
   defp execute(%{"surface" => "descriptor_chain.verify", "input" => input}, _profile) do
-    DescriptorChain.verify(input["compacts"], Limits.default())
+    DescriptorChain.verify(input["compacts"], Limits.default(), checkpoint_options(input))
     |> project_ok(&descriptor_chain_projection/1)
   end
 
@@ -166,7 +167,7 @@ defmodule CharterAgreementProtocol.Conformance.Runner do
     {:ok, limits} = limits(input)
 
     input["text"]
-    |> DescriptorPublication.verify(limits, profile)
+    |> DescriptorPublication.verify(limits, profile, publication_options(input))
     |> project_ok(fn facts ->
       %{
         "publication_digest" => facts.publication_digest,
@@ -278,7 +279,8 @@ defmodule CharterAgreementProtocol.Conformance.Runner do
         input["compact"],
         context,
         caller_limits,
-        profile
+        profile,
+        observation_options(input)
       )
     end
     |> project_ok(fn facts ->
@@ -288,12 +290,29 @@ defmodule CharterAgreementProtocol.Conformance.Runner do
         "revision_digest" => facts.revision_digest,
         "decision" => Atom.to_string(facts.decision),
         "outcome" => Atom.to_string(facts.outcome),
-        "chain_conflict" => Atom.to_string(facts.chain_conflict),
+        "view_fork" => Atom.to_string(facts.view_fork),
+        "named_revision" => Atom.to_string(facts.named_revision),
         "governing_match" => Atom.to_string(facts.governing_match),
         "deployment_digest_matched" => facts.deployment_digest_matched,
         "optional_extensions_retained" => facts.optional_extensions_retained
       }
       |> scope_projection(facts)
+      |> receipt_observation(facts, input)
+    end)
+  end
+
+  defp execute(%{"surface" => "receipt.decode", "input" => input}, _profile) do
+    {:ok, limits} = limits(input)
+
+    input["compact"]
+    |> Receipt.decode(limits)
+    |> project_ok(fn receipt ->
+      %{
+        "receipt_digest" => Receipt.digest(receipt),
+        "envelope_digest" => CompactJws.envelope_digest(receipt.envelope),
+        "revision_digest" => receipt.revision_digest,
+        "outcome" => Atom.to_string(receipt.outcome)
+      }
     end)
   end
 
@@ -340,6 +359,25 @@ defmodule CharterAgreementProtocol.Conformance.Runner do
   end
 
   defp execute(_one, _profile), do: invalid(:invalid_type)
+
+  defp observation_options(%{"observed_at" => value}), do: [observed_at: value]
+  defp observation_options(_input), do: []
+
+  defp receipt_observation(output, facts, %{"observed_at" => _value}) do
+    Map.put(output, "issuer_time_ordering", Atom.to_string(facts.issuer_time_ordering))
+  end
+
+  defp receipt_observation(output, _facts, _input), do: output
+
+  defp checkpoint_options(%{"descriptor_checkpoint" => digest}),
+    do: [descriptor_checkpoint: digest]
+
+  defp checkpoint_options(_input), do: []
+
+  defp publication_options(%{"party_id" => id} = input),
+    do: [party_id: id] ++ checkpoint_options(input)
+
+  defp publication_options(input), do: checkpoint_options(input)
 
   defp inspection_member({field, value}), do: {Atom.to_string(field), value}
 
@@ -504,11 +542,22 @@ defmodule CharterAgreementProtocol.Conformance.Runner do
 
     siblings = if chain.fork_evidence, do: chain.fork_evidence.sibling_descriptors, else: []
 
-    %{
+    output = %{
       "topology" => Atom.to_string(chain.topology),
       "positions" => positions,
       "sibling_descriptors" => siblings
     }
+
+    if chain.fork_point do
+      branches =
+        for facts <- chain.descriptors, facts.branch_id, into: %{} do
+          {facts.descriptor_digest, facts.branch_id}
+        end
+
+      Map.merge(output, %{"fork_point" => chain.fork_point, "branches" => branches})
+    else
+      output
+    end
   end
 
   defp signing_kind("party_descriptor"), do: :party_descriptor
@@ -629,9 +678,21 @@ defmodule CharterAgreementProtocol.Conformance.Runner do
       input["acceptances"],
       input["descriptors"],
       input["terminations"],
-      limits
+      limits,
+      chain_expectations(input)
     )
   end
+
+  defp chain_expectations(%{"expect" => pins}) when is_map(pins) do
+    [expect: Enum.flat_map([{"head_digest", :head_digest}, {"min_revision_number", :min_revision_number}], fn {member, key} ->
+      case Map.fetch(pins, member) do
+        {:ok, value} -> [{key, value}]
+        :error -> []
+      end
+    end)]
+  end
+
+  defp chain_expectations(_input), do: []
 
   defp signed_revisions([_, _] = signed, chain) do
     collect(signed, fn

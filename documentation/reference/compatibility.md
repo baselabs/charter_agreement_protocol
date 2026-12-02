@@ -14,7 +14,7 @@ verification results.
 
 | Component | Supported range | Floor | Reason |
 |---|---|---|---|
-| CAP | 1.3.x receives security fixes | 1.3.0 | Use the latest patch in this line. See the [release history](../../CHANGELOG.md). |
+| CAP | 2.0.x | 2.0.0 | Follow the [upgrade guide](../how-to/upgrading-verification-identity.md) for changes to verification. |
 | Elixir | Mix accepts `~> 1.19`. CAP tests 1.19.x and 1.20.x. | 1.19.0 | See the [toolchain decision](../../docs/adr/0006-supported-otp-set.md). |
 | Erlang/OTP | 28 and 29 | 28.1 for ML-DSA | OTP's `:crypto` provides signature verification. See the [ML-DSA decision](../../docs/adr/0004-ml-dsa-admission.md). |
 | OpenSSL linked by OTP | 3.5 or later for ML-DSA | 3.5.0 for ML-DSA | OTP needs the ML-DSA implementation in linked libcrypto. |

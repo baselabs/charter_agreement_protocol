@@ -9,7 +9,7 @@ defmodule CharterAgreementProtocol.SupplierForkDemoTest do
 
     assert output =~ "equivocation: evidenced"
     assert output =~ "governing before repair: contested"
-    assert output =~ "receipt chain conflict: fork_evidenced"
+    assert output =~ "receipt view fork: forked"
     assert output =~ "receipt governing match: undetermined"
     assert output =~ "receipt action outcome: effect_committed"
     assert output =~ "repair countersignatures: 2"

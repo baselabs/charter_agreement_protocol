@@ -106,7 +106,7 @@ signature = your_signer.(plan.signing_input.message)
 
 Kinds include `:party_descriptor` (context `nil` or predecessor facts),
 `:acceptance`, `:party_replacement`, and `:termination` (an `ArtifactSet`),
-and `:receipt` (`ChainFacts` or a bare legacy revision). A
+and `:receipt` (`ChainFacts`). A
 refusal arrives before any signature exists: `:signing_key_mismatch` when the key is
 not the holder's, or the code verification would return.
 

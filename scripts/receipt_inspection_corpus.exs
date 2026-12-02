@@ -110,7 +110,8 @@ defmodule CharterAgreementProtocol.ReceiptInspectionCorpus do
         "signature_segment" => signature,
         "protected_segment_digest" => raw(protected),
         "payload_segment_digest" => raw(payload),
-        "receipt_digest" => tagged(bytes, :receipt_content)
+        "receipt_digest" => tagged(bytes, :receipt_content),
+        "envelope_digest" => tagged(input["compact"], :compact_envelope)
       },
       "claims" => claims,
       "provenance" =>

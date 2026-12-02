@@ -77,29 +77,29 @@ CAP verifies the chain again from the bytes the facts retain, then:
   binding against the revision the receipt names;
 - computes the governing revision at `occurred_at` and compares it.
 
-**Revision-only context** (a decoded `CharterRevision`). Use this when you hold the
-revision but not the chain, for example before you have the counterparty's
-descriptors. CAP checks that the claims and deployment match the revision. It cannot
-check the signature or governance, so the facts add `:signature` to `not_verified`,
-set `signing_key_id` to `nil`, and report `governing_match: :undetermined`.
-
-After you produce a receipt, verify it with full chain context before you store or
-send it. The revision-only form does not check the signature, so it cannot catch a
-signature made with the wrong key.
+Use `decode_receipt(compact, limits)` to read canonical claims before the
+chain arrives. The result is a decoded `Receipt`. Pass verified chain facts
+to `verify_receipt/3` before relying on the issuer's signature.
 
 ### What the result tells you
 
 Scope follows the issuing role's descriptor in the named accepted revision.
 Read `scope_status` and `signer_thumbprint` for that match. An outside receipt
-remains signed evidence. A bare or unrecognized revision yields
+remains signed evidence. A revision outside the accepted view yields
 `scope_status: :not_verified` and a nil thumbprint.
 
 - `governing_match` is `:match` when the receipt's revision governed at
   `occurred_at`, `:mismatch` when another revision did (or none did, for example after
   a termination), and `:undetermined` when the view is contested at that instant.
-- `chain_conflict` is `:fork_evidenced` when the supplied chain view is forked.
-  It also reports `:fork_evidenced` when the receipt names a revision outside the
-  accepted view at or below the highest accepted number. Otherwise it is `:none`.
+- `view_fork` is `:forked` when the supplied charter view is forked, or
+  `:none`.
+- `named_revision` is `:accepted`, `:proposed`, `:absent_at_or_below_head`
+  or `:absent_above_head`, relative to the highest accepted revision number.
+- `signing_key_thumbprint` identifies the resolved key. Each tuple in
+  `signing_key_descriptors` gives its descriptor digest, position, and key status.
+- `envelope_digest` identifies the exact compact bytes.
+- `issuer_time_ordering` compares signed `occurred_at` with optional
+  `observed_at:`. Pass an RFC 3339 UTC string or a parsed CAP timestamp.
 - `deployment_digest_matched` is `false` whenever the receipt names a revision you do
   not hold as accepted, because there is no binding in your view to compare against.
 
@@ -121,10 +121,10 @@ The [charter tour notebook](../../tutorials/charter-tour.livemd) produces a rece
 verifies it as the counterparty would. The [fork-repair
 notebook](../../tutorials/fork-repair.livemd) verifies receipts inside an unresolved fork.
 
-A receipt that names a revision you hold reports `governing_match: :undetermined` with
-`chain_conflict: :fork_evidenced` because two branches compete at that instant. A receipt
-naming an unseen sibling at an accepted number also reports `chain_conflict:
-:fork_evidenced`.
+A receipt for an accepted revision in a forked charter view can report
+`named_revision: :accepted`, `view_fork: :forked`, and
+`governing_match: :undetermined`. A receipt for a missing sibling can
+report `named_revision: :absent_at_or_below_head` with `view_fork: :none`.
 
 ## Inspect a receipt
 
@@ -135,7 +135,7 @@ Pass your retained tagged grant digest or `nil` as `grant_reference`. Use
 `JSON.encode!/1` to export the returned record.
 
 Join the three original signed segments in `signed` with periods to reconstruct
-the compact receipt. The record includes the decoded payload and the signing
+the compact receipt. The record includes the decoded payload, envelope digest, and signing
 key thumbprint. Its `grant` section compares digests. Its `agreement` section
 names the revision governing at `occurred_at` and lists any differing fields.
 If the view has no unique governing revision, the agreement status is

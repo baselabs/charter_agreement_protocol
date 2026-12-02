@@ -76,7 +76,8 @@ Both apply to every signed artifact a call verifies, and the revision range also
 each Charter Revision, which is unsigned. That includes the context a standalone call
 verifies again: `verify_acceptance/5` and `verify_termination/5` check the supplied revision
 first, then each descriptor in the supplied chain, then the artifact; `verify_receipt/4`
-checks the chain view (as `verify_chain/6` does) or the bare revision, then the receipt.
+checks the retained chain view (as `verify_chain/6` does), then the receipt.
+For revision-9 descriptors it also applies to each possession signature.
 
 A receipt's envelope (its `alg` and `protocol_revision`) is admitted against the profile
 before any key is looked up, so it fails with the profile code even against a bare revision,

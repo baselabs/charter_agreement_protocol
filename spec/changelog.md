@@ -8,6 +8,18 @@ changelog (`../CHANGELOG.md`): a package release ships a specification
 revision, but a specification revision does not require a package
 release.
 
+## 2026-12-02 Verification contract and descriptor possession
+
+Receipt verification requires a resolved signature and reports view forks
+separately from its named revision's status. Claims decoding has its own
+entry point. Signed facts expose compact digests and report issuer-time
+ordering when the caller supplies an observation.
+
+Revision 9 adds a proof of possession for every active descriptor key.
+Descriptor history keeps common-prefix assent eligible and exposes
+post-split branch positions. Callers may pin revision heads, minima, party
+identity, and descriptor checkpoints.
+
 ## 2026-12-02 — guide locations
 
 Editorial. Pointers to the implementation guides, the errata policy and

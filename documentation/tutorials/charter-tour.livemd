@@ -8,10 +8,7 @@ SPDX-License-Identifier: Apache-2.0
 Run this Livebook to form a charter, verify its artifacts and inspect a receipt.
 
 ```elixir
-Mix.install([
-  {:charter_agreement_protocol, "~> 1.3"},
-  {:charter_agreement_signer, "~> 1.4"}
-])
+Mix.install([{:charter_agreement_protocol, "~> 2.0"}])
 ```
 
 ## What this notebook does
@@ -22,8 +19,7 @@ and accept it. Then the issuer records a receipt for one action.
 The notebook plays two roles:
 
 * **The producer.** Each party signs its own artifacts with
-  [charter_agreement_signer](https://hex.pm/packages/charter_agreement_signer), the way an
-  application does.
+  the checked signing plan and a demo key handle.
 * **The counterparty.** Everything after signing is verified with
   `charter_agreement_protocol` alone. A verifier never needs the signer or any private key.
 
@@ -51,29 +47,29 @@ Check this at boot instead of finding out on the first artifact.
 
 ## A demo key handle
 
-The signer never holds a private key. You hand it a key handle, `{module, ref}`, where the
-module implements two callbacks:
-
-* `sign/2` takes the exact bytes to sign and returns the raw signature.
-* `key_identity/1` returns the key id and public key in one call.
-
-In production the module talks to an HSM or a key service. This one keeps an Ed25519 key in
-memory, which is fine for a demo:
+CAP prepares the exact transcript and verifies the completed artifact.
+This demo signs the transcript outside CAP using an in-memory Ed25519 key.
 
 ```elixir
 defmodule DemoKey do
-  @behaviour CharterAgreementSigner
-
   def new(kid, seed_byte) do
     {public, private} = :crypto.generate_key(:eddsa, :ed25519, :binary.copy(<<seed_byte>>, 32))
     %{kid: kid, public: public, private: private}
   end
 
-  @impl true
   def sign(message, key), do: {:ok, :crypto.sign(:eddsa, :none, message, [key.private, :ed25519])}
 
-  @impl true
-  def key_identity(key), do: {:ok, {key.kid, key.public}}
+  def sign_artifact(kind, claims, key, context \\ nil) do
+    input = %{"kid" => key.kid, "claims" => claims, "public_key" => key.public}
+    limits = CharterAgreementProtocol.Limits.default()
+    profile = CharterAgreementProtocol.Capability.Profile.full()
+
+    with {:ok, plan} <-
+           CharterAgreementProtocol.prepare_signing(kind, input, context, limits, profile),
+         {:ok, signature} <- sign(plan.request.transcript, key) do
+      CharterAgreementProtocol.finish_signing(plan, signature)
+    end
+  end
 end
 
 issuer_key = DemoKey.new("issuer-key", 1)
@@ -108,23 +104,24 @@ descriptor_claims = fn key ->
   }
 end
 
-{:ok, %{descriptor: issuer_descriptor}} =
-  CharterAgreementSigner.sign_descriptor(descriptor_claims.(issuer_key), {DemoKey, issuer_key})
+{:ok, issuer_descriptor} =
+  DemoKey.sign_artifact(:party_descriptor, descriptor_claims.(issuer_key), issuer_key)
 
-{:ok, %{descriptor: acceptor_descriptor}} =
-  CharterAgreementSigner.sign_descriptor(
+{:ok, acceptor_descriptor} =
+  DemoKey.sign_artifact(
+    :party_descriptor,
     descriptor_claims.(acceptor_key),
-    {DemoKey, acceptor_key}
+    acceptor_key
   )
 
 String.slice(issuer_descriptor, 0, 60) <> "..."
 ```
 
-The result is a compact JWS: three base64url parts joined by dots. The signer already
-verified it with CAP before returning it, so a broken handle or a wrong key never produces
+The result is a compact JWS: three base64url parts joined by dots. The finishing step
+verifies it with CAP before returning it, so a broken handle or a wrong key never produces
 an artifact.
 
-This example uses `protocol_revision` 2 and the signer's default algorithm, `Ed25519`.
+This example uses `protocol_revision` 2 and CAP's default emission algorithm, `Ed25519`.
 For a post-quantum key, pass `algorithm: "ML-DSA-65"` and set `protocol_revision` to 3
 in the claims.
 
@@ -229,17 +226,19 @@ acceptance_claims = fn digest, role ->
   }
 end
 
-{:ok, %{acceptance: issuer_acceptance}} =
-  CharterAgreementSigner.sign_acceptance(
+{:ok, issuer_acceptance} =
+  DemoKey.sign_artifact(
+    :acceptance,
     acceptance_claims.(issuer_digest, "issuer"),
-    {DemoKey, issuer_key},
+    issuer_key,
     set
   )
 
-{:ok, %{acceptance: acceptor_acceptance}} =
-  CharterAgreementSigner.sign_acceptance(
+{:ok, acceptor_acceptance} =
+  DemoKey.sign_artifact(
+    :acceptance,
     acceptance_claims.(acceptor_digest, "acceptor"),
-    {DemoKey, acceptor_key},
+    acceptor_key,
     set
   )
 
@@ -295,7 +294,7 @@ A receipt is a signed record that one action happened under the charter. The `gr
 `decision` and `outcome` members are the host's own report about that action. The `"host"`
 scheme means the reference is the host's own record id.
 
-The signer takes the issuer's verified chain facts so it can check the receipt against them
+The signing plan takes the issuer's verified chain facts so it can check the receipt against them
 before returning it.
 
 ```elixir
@@ -316,8 +315,8 @@ receipt_claims = %{
   "extensions" => %{"critical" => %{}, "optional" => %{}}
 }
 
-{:ok, %{receipt: receipt}} =
-  CharterAgreementSigner.sign_receipt(receipt_claims, {DemoKey, issuer_key}, chain_facts)
+{:ok, receipt} =
+  DemoKey.sign_artifact(:receipt, receipt_claims, issuer_key, chain_facts)
 
 String.slice(receipt, 0, 60) <> "..."
 ```
@@ -329,7 +328,8 @@ String.slice(receipt, 0, 60) <> "..."
 
 %{
   governing_match: receipt_facts.governing_match,
-  chain_conflict: receipt_facts.chain_conflict,
+  view_fork: receipt_facts.view_fork,
+  named_revision: receipt_facts.named_revision,
   deployment_digest_matched: receipt_facts.deployment_digest_matched,
   signing_key_id: receipt_facts.signing_key_id,
   outcome: receipt_facts.outcome
@@ -340,7 +340,7 @@ What these fields say:
 
 * `governing_match: :match`: the revision the receipt names is the one that governed at
   `occurred_at`.
-* `chain_conflict: :none`: the receipt names no revision the counterparty has not seen.
+* `view_fork: :none` and `named_revision: :accepted` describe the view.
 * `deployment_digest_matched: true`: the deployment is the one the revision binds to the
   issuer.
 * `signing_key_id`: the id of the issuer key that signed it, as listed in the issuer's

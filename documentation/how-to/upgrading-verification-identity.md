@@ -108,6 +108,7 @@ carries the same rows in its `compatibility` member.
 | 5 | 0.5.0 | a charter's parties must be distinct: a revision that names one descriptor for two roles fails with `:revision_invalid`, and a chain view whose revision parties resolve to one party's descriptor history, or that holds a history no revision names, fails with `:chain_invalid` |
 | 6 | 0.6.0, 1.0.0 | Ed25519 admission rejects two more small-order encodings and keys that are not curve points, applying one point rule to the public key and signature `R`; malformed caller-built context field types return `invalid_type` consistently; some revision numbers, topology values and list members returned `ok` in 0.5.0, while other malformed context fields raised or returned a context-specific error |
 | 7 | 1.3.0, 1.3.1 | Admits revision-8 descriptor commitments and current/next publications, party quorums, and declared assignments. Every non-genesis charter revision requires an accepted predecessor. A signed legacy successor of an unsigned genesis can lose governing status. |
+| 8 | 2.0.0 | Requires receipt signature verification, changes descriptor fork credit, and admits revision-9 possession and publication. |
 
 Releases before 0.4.0 shipped no manifest. Their rows are CAP's
 classification of those releases, published afterward; their packages are
@@ -288,3 +289,29 @@ To get the same answer on every machine, pass a
 profile that admits only what the runtime can verify; when the runtime is
 upgraded, widen the profile. [Integrate CAP into an application](integration.md)
 shows both.
+## From 1.3.x to 2.0.0
+
+Install the new verifier and re-verify your retained compacts and charter
+revisions under verification semantics 8. Deploy updated verifiers before
+issuing revision-9 descriptors. Keep the older certified corpus and its
+identity with records it qualified.
+
+- Pass chain facts to `verify_receipt/3`. A bare revision now returns
+  `:signature_unverifiable`. Use `decode_receipt/2` for claims-only reads.
+- Replace stored `chain_conflict` with `view_fork` and `named_revision`.
+  Recompute both from retained artifacts. The old value cannot distinguish
+  a supplied fork from an unseen revision at an accepted number.
+- Read `descriptor_topology` separately from charter topology. Assent
+  pinned after a descriptor split stays visible with
+  `credit_reason: :descriptor_contested` and is excluded from counts.
+- Use `envelope_digest` when you need identity for a specific compact.
+  Keep content digests for charter, descriptor, and party references.
+- If you retain caller pins, pass `expect:` to `verify_chain` and
+  `party_id:` or `descriptor_checkpoint:` to
+  `verify_descriptor_publication`. The verifier uses only the pins in
+  the current call.
+- Before a revision-9 descriptor's continuity signature, sign every
+  request from `descriptor_possession_signing_inputs/2` and add its proof
+  in the returned order. Use a matching signer that implements this
+  protocol, or follow the [external signing guide](integration.md).
+  Revision-8 descriptors and their existing commitments stay verifiable.

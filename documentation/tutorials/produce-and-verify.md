@@ -1,4 +1,4 @@
-# Produce and verify with the signer
+# Produce and verify signed artifacts
 
 <!--
 SPDX-FileCopyrightText: 2026 BaseLabs Holdings LLC
@@ -11,10 +11,8 @@ publishes a [party descriptor](../reference/glossary.md), they agree on one char
 switch sides and verify everything with CAP alone, the way the other party
 would.
 
-CAP never signs and never holds a key. Signing is the job of the companion
-package [`charter_agreement_signer`](https://hexdocs.pm/charter_agreement_signer).
-It asks CAP for the exact bytes to sign, signs them through a key handle you
-supply, and verifies the result through CAP before returning it.
+CAP prepares the exact bytes to sign and verifies the result. This tutorial
+uses a demo Ed25519 key outside CAP.
 
 Work through [Your first verified charter](getting-started.md) first if you
 have not used `verify_chain/5` yet.
@@ -24,33 +22,22 @@ have not used `verify_chain/5` yet.
 ```elixir
 def deps do
   [
-    {:charter_agreement_protocol, "~> 1.3"},
-    {:charter_agreement_signer, "~> 1.4"}
+    {:charter_agreement_protocol, "~> 2.0"}
   ]
 end
 ```
-
-Only the side that signs needs the signer. A party that only verifies depends
-on `charter_agreement_protocol` alone.
 
 Run `mix deps.get` and start `iex -S mix`. The blocks below run in order in one
 session.
 
 ## Write a key handle
 
-The signer never sees a private key. You pass it a key handle, a
-`{module, ref}` pair. The module implements two callbacks:
-
-- `key_identity/1` returns the key id and the public key in one call;
-- `sign/2` signs the bytes it is given and returns the raw signature.
-
-In production `sign/2` calls your HSM or KMS and `ref` names the key there.
-This demo module keeps an Ed25519 key in memory:
+The demo key handle returns its public identity and signs a transcript.
+A production implementation can keep the private key in its custody
+system and pass the public identity to CAP.
 
 ```elixir
 defmodule DemoKey do
-  @behaviour CharterAgreementSigner
-
   # Demo only. A fixed seed makes the outputs on this page repeatable.
   # Real keys come from your key store, never from a seed in code.
   def handle(kid, seed) do
@@ -58,12 +45,23 @@ defmodule DemoKey do
     {__MODULE__, %{kid: kid, public: public, private: private}}
   end
 
-  @impl true
   def key_identity(%{kid: kid, public: public}), do: {:ok, {kid, public}}
 
-  @impl true
   def sign(message, %{private: private}),
     do: {:ok, :crypto.sign(:eddsa, :none, message, [private, :ed25519])}
+
+  def sign_artifact(kind, claims, {module, ref}, context \\ nil) do
+    {:ok, {kid, public_key}} = module.key_identity(ref)
+    input = %{"kid" => kid, "claims" => claims, "public_key" => public_key}
+    limits = CharterAgreementProtocol.Limits.default()
+    profile = CharterAgreementProtocol.Capability.Profile.full()
+
+    with {:ok, plan} <-
+           CharterAgreementProtocol.prepare_signing(kind, input, context, limits, profile),
+         {:ok, signature} <- module.sign(plan.request.transcript, ref) do
+      CharterAgreementProtocol.finish_signing(plan, signature)
+    end
+  end
 end
 
 alias CharterAgreementProtocol, as: CAP
@@ -101,16 +99,15 @@ descriptor_claims = fn {module, ref} ->
   }
 end
 
-{:ok, %{descriptor: issuer_descriptor}} =
-  CharterAgreementSigner.sign_descriptor(descriptor_claims.(issuer), issuer)
+{:ok, issuer_descriptor} =
+  DemoKey.sign_artifact(:party_descriptor, descriptor_claims.(issuer), issuer)
 
-{:ok, %{descriptor: acceptor_descriptor}} =
-  CharterAgreementSigner.sign_descriptor(descriptor_claims.(acceptor), acceptor)
+{:ok, acceptor_descriptor} =
+  DemoKey.sign_artifact(:party_descriptor, descriptor_claims.(acceptor), acceptor)
 ```
 
-`"protocol_revision" => 2` goes with `Ed25519`, the default. The signer takes
-the key id for the signed header from `key_identity/1`, never from the claims.
-Each descriptor came back already verified by `CAP.verify_descriptor/3`.
+`"protocol_revision" => 2` goes with `Ed25519`, the default. Read the key ID for the signed header from `key_identity/1`. Finishing verifies
+each descriptor before returning the compact.
 
 The revision refers to each party by its descriptor's digest:
 
@@ -200,7 +197,7 @@ revision_digest = CAP.revision_digest(decoded)
 
 ## Sign both acceptances
 
-Before it signs an acceptance, CAP checks the claims against the artifacts the
+Before the key signs an acceptance, CAP checks the claims against the artifacts the
 signing party holds. Collect them with `CAP.build_set/4`. Its arguments are
 revisions, acceptances, terminations, then descriptors:
 
@@ -219,15 +216,17 @@ acceptance_claims = fn role, party_digest ->
   }
 end
 
-{:ok, %{acceptance: issuer_acceptance}} =
-  CharterAgreementSigner.sign_acceptance(
+{:ok, issuer_acceptance} =
+  DemoKey.sign_artifact(
+    :acceptance,
     acceptance_claims.("issuer", issuer_digest),
     issuer,
     view
   )
 
-{:ok, %{acceptance: acceptor_acceptance}} =
-  CharterAgreementSigner.sign_acceptance(
+{:ok, acceptor_acceptance} =
+  DemoKey.sign_artifact(
+    :acceptance,
     acceptance_claims.("acceptor", acceptor_digest),
     acceptor,
     view
@@ -238,7 +237,8 @@ Claims that contradict the view are refused before the key is used. Here the
 issuer's key tries to accept in the acceptor's role:
 
 ```elixir
-CharterAgreementSigner.sign_acceptance(
+DemoKey.sign_artifact(
+  :acceptance,
   acceptance_claims.("acceptor", issuer_digest),
   issuer,
   view
@@ -246,12 +246,10 @@ CharterAgreementSigner.sign_acceptance(
 ```
 
 ```text
-{:error, {:refused, :signing_refused}}
+{:error, %CharterAgreementProtocol.Error{code: :signing_refused, subject: ["signing_input", "claims"], detail: nil}}
 ```
 
-No signature exists after a refusal. The signer's
-[error guide](https://hexdocs.pm/charter_agreement_signer/errors.html) lists
-its other errors.
+The refusal leaves the key unused. See the [error reference](../reference/error-codes.md).
 
 ## Verify as the counterparty
 
@@ -308,14 +306,12 @@ alone. Store those bytes: they are the record, and anyone can verify them again
 later.
 
 To sign with ML-DSA-65 instead, use an ML-DSA-65 key (listed in the descriptor
-with `"algorithm" => "ML-DSA-65"`), pass `algorithm: "ML-DSA-65"` to each signer
-call, and set `"protocol_revision" => 3` in this legacy example's descriptor
+with `"algorithm" => "ML-DSA-65"`), pass `"algorithm" => "ML-DSA-65"` in each preparation input, and set `"protocol_revision" => 3` in this legacy example's descriptor
 and acceptance claims.
 
 ## Sign with your own code
 
-The signer is one way to sign. To sign with your own code, for example inside an HSM
-client, ask CAP for a plan first. `prepare_signing/5` checks the claims, the context,
+A custody client can call the same preparation and finishing functions directly. `prepare_signing/5` checks the claims, the context,
 your limits and profile, and that the public key is one your own descriptor names,
 all before a signature exists. Sign the plan's message, then `finish_signing/2`
 assembles the compact and verifies it:
@@ -336,7 +332,7 @@ claims = acceptance_claims.("issuer", issuer_digest)
     Profile.full()
   )
 
-{:ok, signature} = DemoKey.sign(plan.signing_input.message, issuer_ref)
+{:ok, signature} = DemoKey.sign(plan.request.transcript, issuer_ref)
 {:ok, compact} = CAP.finish_signing(plan, signature)
 
 compact == issuer_acceptance

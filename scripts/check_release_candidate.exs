@@ -168,6 +168,7 @@ defmodule CharterAgreementProtocol.ReleaseCandidateGate do
         Enum.map(Algorithm.registry(), fn row ->
           %{
             "name" => row.name,
+            "issuance" => Atom.to_string(row.issuance),
             "min_protocol_revision" => row.min_protocol_revision,
             "key_algorithm" => row.key_algorithm,
             "public_key_bytes" => row.public_key_bytes,

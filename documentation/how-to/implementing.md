@@ -140,7 +140,8 @@ string. A success is `{"status": "valid", "output": <output>}` with the output b
 | `chain.verify` | `revisions`, `acceptances`, `descriptors`, `terminations`; optional `limits` | `charter_id`, `topology`, `accepted_revision_digests`, `superseded_revision_digests` |
 | `chain.verify_profile` | the `chain.verify` lists plus `profile`: `algorithms` (a list of `alg` names) and `revisions` (an object with `min` and `max`) | `charter_id`, `topology` |
 | `governing_revision` | the `chain.verify` lists plus `queries` (each with `at`) | `governing_revisions`: per query, a revision digest, `"contested"` or `"none"` |
-| `receipt.verify` | `compact`, and as context either `chain` (the four artifact lists) or `revision_text` (a bare revision); optional `profile` (as in `chain.verify_profile`) | `receipt_digest`, `revision_number`, `revision_digest`, `decision`, `outcome`, `chain_conflict`, `governing_match`, `deployment_digest_matched`, `optional_extensions_retained` |
+| `receipt.decode` | `compact` | `receipt_digest`, `envelope_digest`, `revision_digest`, `outcome` |
+| `receipt.verify` | `compact`, `chain`, optional `profile` and `observed_at`; a bare `revision_text` exercises the typed refusal | `receipt_digest`, `revision_number`, `revision_digest`, `decision`, `outcome`, `view_fork`, `named_revision`, `governing_match`, `deployment_digest_matched`, `optional_extensions_retained` |
 | `signing.prepare` | `kind`, `kid`, `claims`, base64url `public_key`, optional `algorithm`, `limits` and `profile`. Use a null context or `predecessor_compacts` for a descriptor, `set` for `acceptance`, `party_replacement` and `termination`, or `chain` for a receipt. Bare `revision_text` supports receipt signing against legacy charter revisions | `protected_segment`, `payload_segment`, `key` (`"matched"` or `"unnamed"`), or an error code |
 
 Details that matter for byte equality:

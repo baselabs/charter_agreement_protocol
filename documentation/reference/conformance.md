@@ -103,7 +103,8 @@ behavior it exercises). The surfaces:
 | `chain.verify` | A whole artifact set: acceptance pairing, forks, supersession, size bounds |
 | `chain.verify_profile` | A whole artifact set under a capability profile |
 | `governing_revision` | The governing revision at given instants, including closure by termination |
-| `receipt.verify` | One receipt against a verified chain or a bare revision |
+| `receipt.decode` | Canonical receipt claims and the exact compact digest |
+| `receipt.verify` | A receipt's signature, key resolution, and charter view facts |
 | `signing.prepare` | Pre-sign segments, descriptor key match, and typed refusals |
 
 Unknown `limits` and `profile` members return `invalid_limits` and

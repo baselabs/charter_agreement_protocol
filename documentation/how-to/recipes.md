@@ -268,15 +268,12 @@ You can also verify a receipt against the decoded revision alone, for
 example before you hold the descriptors:
 
 ```elixir
-{:ok, revision_only} = CAP.verify_receipt(receipt, revision, limits)
-
-{revision_only.governing_match, :signature in revision_only.not_verified}
+{:ok, claims} = CAP.decode_receipt(receipt, limits)
+claims.outcome
 ```
 
-That form checks the receipt's structure and its match with the revision, but
-not its signature: `signing_key_id` is `nil`, `governing_match` is
-`:undetermined`, and `:signature` joins `not_verified`. Verify again with the
-full chain view before you rely on the receipt.
+Decoded claims can be read while you gather the signed charter artifacts.
+Verify with `verify_receipt/3` once you hold the chain.
 
 ## Rotate a party's signing key
 

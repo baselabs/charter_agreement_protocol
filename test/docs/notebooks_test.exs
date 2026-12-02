@@ -8,15 +8,7 @@ defmodule CharterAgreementProtocol.Docs.NotebooksTest do
   separate `elixir` process, carrying variables and aliases from cell to cell the way
   Livebook does, and prints each cell's result for the assertions below.
 
-  Network: the notebooks install the matching 1.4 signer from Hex.
-  `CAP_DOCS_SIGNER_PATH` may select real matching signer source during coordinated
-  preparation. The evaluated CAP version comes from the checkout and the signer
-  version must be 1.4.0. If both the `Mix.install` cache and the local Hex package
-  cache lack it, the first run needs network access. Later runs reuse the cache.
-  Offline, `mix test --exclude notebooks` skips this file.
-
-  `CAP_NOTEBOOKS_DIR` points the test at another directory of notebooks. It exists so a
-  broken copy can be run to show the test fails; leave it unset otherwise.
+  The examples use the local CAP checkout and in-memory demo keys.
   """
 
   use ExUnit.Case, async: false
@@ -29,7 +21,6 @@ defmodule CharterAgreementProtocol.Docs.NotebooksTest do
   @candidate_version_parts Version.parse!(@candidate_version)
   @candidate_release_line "#{@candidate_version_parts.major}.#{@candidate_version_parts.minor}"
   @hex_dependency ~s({:charter_agreement_protocol, "~> #{@candidate_release_line}"})
-  @signer_dependency ~s({:charter_agreement_signer, "~> 1.4"})
 
   # Evaluates cell_*.exs in order with one binding and one environment, then prints
   # each result under a marker line.
@@ -72,12 +63,12 @@ defmodule CharterAgreementProtocol.Docs.NotebooksTest do
     output = run_notebook!("fork-repair.livemd")
 
     assert output =~ "code: :signing_refused"
-    assert output =~ "signer: {:error, {:refused, :signing_refused}}"
+    assert output =~ "checked: {:error"
     assert output =~ "kind: :acceptance_equivocation"
     assert output =~ "winner: nil"
     assert output =~ "{:ok, :contested}"
     assert output =~ "governing_match: :undetermined"
-    assert output =~ "chain_conflict: :fork_evidenced"
+    assert output =~ "view_fork: :forked"
     assert output =~ "equals_repair: true"
   end
 
@@ -112,18 +103,18 @@ defmodule CharterAgreementProtocol.Docs.NotebooksTest do
     [setup | rest] = path |> File.read!() |> cells()
 
     assert setup =~ @hex_dependency
-    local = ~s({:charter_agreement_protocol, path: #{inspect(@root)}, override: true})
+    local = ~s({:charter_agreement_protocol, path: #{inspect(@root)}})
 
     work = Path.join(System.tmp_dir!(), "cap-notebook-#{System.unique_integer([:positive])}")
     File.mkdir_p!(work)
     on_exit(fn -> File.rm_rf!(work) end)
 
     setup = String.replace(setup, @hex_dependency, local)
-    run_cells!(name, [matching_signer(setup) | rest], work)
+    run_cells!(name, [setup | rest], work)
   end
 
   test "the getting-started tutorial executes its shipped corpus and promised answers" do
-    output = run_guide!("getting-started.md", false)
+    output = run_guide!("getting-started.md")
     assert output =~ "chain_topology: :linear"
     assert output =~ ~s({"acceptor", "acceptor-key", "EdDSA", 1})
     assert output =~ "sha-256:j9vaSLLwxMwF1zzLniUdZwUUAB6aTGEvwMRzP526s3o"
@@ -131,59 +122,27 @@ defmodule CharterAgreementProtocol.Docs.NotebooksTest do
     assert output =~ "code: :chain_invalid"
   end
 
-  test "the producer tutorial executes with the matching signer and exact published digests" do
-    output = run_guide!("produce-and-verify.md", true)
+  test "the producer tutorial executes and verifies the published digests" do
+    output = run_guide!("produce-and-verify.md")
     assert output =~ "sha-256:UmFN7RFO8DhZfE-Px9DTAagN-PYLNjIUkIxuyAhjLL4"
     assert output =~ "sha-256:406Y70xTrD7R5amwdDU2C_GZUeVsmjS4xRd40TZAHXE"
     assert output =~ "sha-256:uVgklHrU2JxmE-Mx8dOrmr1Wk8A2PmM-SxoPSbKMYSc"
-    assert output =~ "{:error, {:refused, :signing_refused}}"
+    assert output =~ "code: :signing_refused"
     assert output =~ ~s({"issuer", "issuer-key-1", "Ed25519", 2})
     assert output =~ "\ntrue\n"
     assert output =~ ":signing_key_mismatch"
   end
 
-  defp run_guide!(name, signer?) do
+  defp run_guide!(name) do
     source = File.read!(Path.join(@root, "documentation/tutorials/#{name}"))
     [install | rest] = cells(source)
     assert install =~ @hex_dependency
-    if signer?, do: assert(install =~ @signer_dependency)
-
-    dependencies = ~s({:charter_agreement_protocol, path: #{inspect(@root)}, override: true})
-    signer = if signer?, do: ", #{@signer_dependency}", else: ""
-    setup = matching_signer("Mix.install([" <> dependencies <> signer <> "])")
+    dependencies = ~s({:charter_agreement_protocol, path: #{inspect(@root)}})
+    setup = "Mix.install([" <> dependencies <> "])"
     work = Path.join(System.tmp_dir!(), "cap-guide-#{System.unique_integer([:positive])}")
     File.mkdir_p!(work)
     on_exit(fn -> File.rm_rf!(work) end)
     run_cells!(name, [setup | rest], work)
-  end
-
-  defp matching_signer(setup) do
-    setup =
-      case System.get_env("CAP_DOCS_SIGNER_PATH") do
-        nil ->
-          setup
-
-        path ->
-          String.replace(
-            setup,
-            @signer_dependency,
-            ~s({:charter_agreement_signer, path: #{inspect(Path.expand(path))}})
-          )
-      end
-
-    setup <>
-      """
-
-      expected_versions = [
-        charter_agreement_protocol: #{inspect(@candidate_version)},
-        charter_agreement_signer: "1.4.0"
-      ]
-
-      for {app, expected} <- expected_versions,
-          version = Application.spec(app, :vsn), version != nil do
-        unless to_string(version) == expected, do: raise("documentation dependency version drift")
-      end
-      """
   end
 
   defp run_cells!(name, blocks, work) do

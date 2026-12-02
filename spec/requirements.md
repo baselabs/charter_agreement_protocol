@@ -10,9 +10,9 @@ requirement. Regenerate with `mix run scripts/render_requirements.exs`.
 
 ## Bound evidence
 
-- Requirements: 118
-- Corpus cells: 120
-- Named mutations: 105
+- Requirements: 126
+- Corpus cells: 122
+- Named mutations: 106
 
 ## Requirements
 
@@ -716,3 +716,44 @@ requirement. Regenerate with `mix run scripts/render_requirements.exs`.
 
 - Corpus: `party_descriptor.verify:invalid_encoding`, `receipt.verify:invalid_encoding`
 - Gate: `CharterAgreementProtocol.Architecture.PublicContractCoverageTest`
+
+### CAP-DESCRIPTOR-possession
+
+- Corpus: `party_descriptor.verify:valid`, `party_descriptor.verify:signature_invalid`
+- Gate: `CharterAgreementProtocol.VerificationContractTest`
+- Mutation: `possession-transcript-unbound`
+
+### CAP-DESCRIPTOR-revision-floor
+
+- Corpus: `descriptor_chain.verify:chain_invalid`, `descriptor_publication.verify:valid`
+- Gate: `CharterAgreementProtocol.VerificationContractTest`
+
+### CAP-DESCRIPTOR-checkpoint
+
+- Corpus: `descriptor_chain.verify:chain_invalid`, `descriptor_publication.verify:invalid_constraint`
+- Gate: `CharterAgreementProtocol.VerificationContractTest`
+
+### CAP-CHAIN-descriptor-contest
+
+- Corpus: `descriptor_chain.verify:descriptor_fork`
+- Gate: `CharterAgreementProtocol.VerificationContractTest`
+
+### CAP-CHAIN-expected-revision
+
+- Corpus: `chain.verify:chain_invalid`
+- Gate: `CharterAgreementProtocol.VerificationContractTest`
+
+### CAP-RECEIPT-claims-decode
+
+- Corpus: `receipt.decode:valid`, `receipt.decode:invalid_encoding`
+- Gate: `CharterAgreementProtocol.ReceiptTest`
+
+### CAP-RECEIPT-issuer-time
+
+- Corpus: `receipt.verify:valid`
+- Gate: `CharterAgreementProtocol.VerificationContractTest`
+
+### CAP-FACTS-envelope-digest
+
+- Corpus: `receipt.decode:valid`, `receipt.inspect:valid`
+- Gate: `CharterAgreementProtocol.VerificationContractTest`

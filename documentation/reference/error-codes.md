@@ -120,6 +120,10 @@ Signed artifacts are attached compact JWS strings.
 | `:descriptor_invalid` | the descriptor's claims are inconsistent | an invalid public key, duplicate key ids, no active key, invalid genesis or successor coordinates, or unsorted, duplicate or undeclared scope entries | reject the input |
 | `:descriptor_key_invalid` | the signing `kid` is not an active key where it must be | a genesis signed by a key it does not list, or a successor signed by a key that is not active in its predecessor | reject the input |
 | `:descriptor_commitment_mismatch` | a successor did not open the predecessor's key commitment | a missing, extra or different active key, or a legacy successor | check the complete promised set |
+| `:descriptor_possession_invalid` | a possession proof set or signature fails | a proof is missing, repeated, out of order or invalid | check each active thumbprint and its transcript |
+| `:descriptor_revision_downgrade` | a successor falls below its predecessor revision floor | a revision-9 predecessor has a legacy child | present a successor that meets the floor |
+| `:descriptor_checkpoint_mismatch` | the retained descriptor digest is absent | the presented ancestry lacks the checkpoint | retrieve the expected descriptor history |
+| `:descriptor_party_mismatch` | the expected party differs from the verified genesis | the supplied publication belongs to another party | retrieve the expected party publication |
 | `:descriptor_publication_invalid` | a publication failed its canonical shape or history rules | a wrong current name, a fork, or an equal effective instant | check the publication and its history |
 | `:descriptor_chain_invalid` | a descriptor history does not link up | missing or duplicate genesis, inconsistent successor coordinates, an invalid predecessor history, or a successor signed outside the predecessor's scope | check the signed history and the predecessor's `descriptor` scope |
 
@@ -134,6 +138,8 @@ Signed artifacts are attached compact JWS strings.
 | `:termination_invalid` | the notice's claims are inconsistent, or its key is not active | `issued_at` after `effective_at`, or a `kid` that is not an active key | reject the input |
 | `:termination_claims_mismatch` | the notice does not match the revision it names | another charter or revision, a `reason_code` the revision's `termination_rules` do not list, or a party that is not one of the revision's | reject the input |
 | `:chain_invalid` | the artifacts do not form one charter view | no revisions or no descriptors; a legacy charter with other than two descriptor histories, or a revision-8 roster with a missing history; revision parties that resolve to one party's descriptor history, or a history no revision names; zero or two genesis revisions; mixed charters; a broken predecessor or `supersedes` link; an acceptance or notice that names a revision or descriptor missing from the view; two acceptances by one party for one revision; a fully signed revision that supersedes a revision without the required signatures | reject the input; if you assembled the view, check that it is complete |
+| `:chain_head_mismatch` | the expected accepted head is absent or contested | the supplied charter has a different head or competing heads | check the expected charter history |
+| `:chain_revision_below_minimum` | no accepted revision reaches the specified number | the required revision is absent or proposed | retrieve its signed acceptances |
 | `:governing_invalid` | `governing_revision/2` got a malformed or non-UTC `DateTime` | a missing year, an invalid calendar date, or a local-time `DateTime` | pass a complete, valid UTC instant |
 
 ## Receipts
@@ -142,6 +148,7 @@ Signed artifacts are attached compact JWS strings.
 |---|---|---|---|
 | `:receipt_invalid` | the receipt's claims are inconsistent, or its context is unusable | a `bap`-scheme `grant` without `grant_digest`, `recorded_at` before `occurred_at`, or chain facts that did not come from `verify_chain` | reject the input; if the subject points at the context, pass facts from `verify_chain` |
 | `:receipt_claims_mismatch` | the receipt does not match the revision it names | another charter, revision number or digest, a role that is not a party, or a `deployment_digest` that is not the revision's ABP binding for `agent_party_role` | reject the input |
+| `:signature_unverifiable` | receipt verification requires chain facts | the verifier received a bare revision | pass verified chain facts or use `decode_receipt/2` to read claims |
 
 ## Extensions
 
@@ -234,7 +241,9 @@ library's own tests through the public API (`test-exercised`).
 | `:base64url_invalid` | corpus-exercised | a corpus case expects this code |
 | `:base64url_padded` | corpus-exercised | a corpus case expects this code |
 | `:cardinality_violation` | corpus-exercised | a corpus case expects this code |
+| `:chain_head_mismatch` | corpus-exercised | a corpus case expects this code |
 | `:chain_invalid` | corpus-exercised | a corpus case expects this code |
+| `:chain_revision_below_minimum` | corpus-exercised | a corpus case expects this code |
 | `:compact_invalid` | corpus-exercised | a corpus case expects this code |
 | `:constraint_violation` | corpus-exercised | a corpus case expects this code |
 | `:corpus_applicability_incomplete` | test-exercised | fires while a corpus loads |
@@ -247,10 +256,14 @@ library's own tests through the public API (`test-exercised`).
 | `:corpus_index_invalid` | test-exercised | fires while a corpus loads |
 | `:cross_field_invalid` | corpus-exercised | a corpus case expects this code |
 | `:descriptor_chain_invalid` | corpus-exercised | a corpus case expects this code |
+| `:descriptor_checkpoint_mismatch` | corpus-exercised | a corpus case expects this code |
 | `:descriptor_commitment_mismatch` | corpus-exercised | a corpus case expects this code |
 | `:descriptor_invalid` | corpus-exercised | a corpus case expects this code |
 | `:descriptor_key_invalid` | corpus-exercised | a corpus case expects this code |
+| `:descriptor_party_mismatch` | corpus-exercised | a corpus case expects this code |
+| `:descriptor_possession_invalid` | corpus-exercised | a corpus case expects this code |
 | `:descriptor_publication_invalid` | corpus-exercised | a corpus case expects this code |
+| `:descriptor_revision_downgrade` | corpus-exercised | a corpus case expects this code |
 | `:digest_algorithm_unsupported` | corpus-exercised | a corpus case expects this code |
 | `:digest_encoding_invalid` | corpus-exercised | a corpus case expects this code |
 | `:digest_mismatch` | corpus-exercised | a corpus case expects this code |
@@ -282,6 +295,7 @@ library's own tests through the public API (`test-exercised`).
 | `:revision_invalid` | corpus-exercised | a corpus case expects this code |
 | `:revision_outside_profile` | corpus-exercised | a corpus case expects this code |
 | `:signature_invalid` | corpus-exercised | a corpus case expects this code |
+| `:signature_unverifiable` | corpus-exercised | a corpus case expects this code |
 | `:signing_input_invalid` | corpus-exercised | `signing.prepare` checks the input |
 | `:signing_key_invalid` | corpus-exercised | `signing.prepare` checks key shape |
 | `:signing_key_mismatch` | corpus-exercised | `signing.prepare` checks the snapshot |

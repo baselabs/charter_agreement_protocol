@@ -16,7 +16,7 @@
  ],
  "properties": {
   "protocol_revision": {
-   "enum": [8]
+   "enum": [8, 9]
   },
   "party_id": {
    "$ref": "#/$defs/tagged_digest"

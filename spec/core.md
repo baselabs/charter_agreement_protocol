@@ -165,10 +165,11 @@ lengths are the registry row's exact values; a name below its row's
 minimum revision MUST be rejected — no honest producer could have minted
 the pair [CAP-ALG-registry-binding] [CAP-ALG-mldsa-registry-rows].
 For legacy artifacts, including receipts, producers MUST mint exactly
-(`Ed25519`, `protocol_revision` 2) or (`ML-DSA-65`, `protocol_revision` 3)
+(`Ed25519`, `protocol_revision` 2), (`ML-DSA-65`, `protocol_revision` 3),
+or (`ML-DSA-87`, `protocol_revision` 3)
 [CAP-SIGNING-emission-pairs].
 Revision-8 party descriptors, acceptances (including marked assignor
-acceptances), and termination notices MUST use one of those two algorithm
+acceptances), and termination notices MUST use one of those algorithm
 names with `protocol_revision` 8 [CAP-SIGNING-emission-pairs]. Accepting `EdDSA`
 at revisions 2 and 3 keeps artifacts from producers that adopt a revision
 before renaming their emission verifiable [CAP-ALG-registry-binding].
@@ -186,9 +187,8 @@ rejected as out of profile, on every substrate alike
 [CAP-PROFILE-admission-axes]. A call that re-verifies caller-supplied
 context MUST apply the same profile to every artifact in that context:
 the supplied revision first, then the supplied descriptor history or
-artifact set, then the artifact under verification; a revision-only
-receipt context names no signing key, so the receipt's signature stays
-unchecked, but its envelope is still admitted against the profile
+artifact set, then the artifact under verification. Receipt verification
+requires a verified caller-supplied artifact view
 [CAP-PROFILE-context-admission]. A profile never widens admission, and
 verification under the full profile is exactly verification without one
 [CAP-PROFILE-narrow-verification]. The `typ` value MUST be one of the four
@@ -228,10 +228,11 @@ exactly as the `alg` name is [CAP-PARTY-DESCRIPTOR-key-grammar-gate].
 
 #### 4.2.1 Successor key commitments
 
-A party descriptor MAY include `next_key_commitment` at revision 8
+A party descriptor MAY include `next_key_commitment` at revisions 8 and 9
 [CAP-DESCRIPTOR-commitment-member]. At revisions 1 through 3 the decoder
 MUST reject that member [CAP-DESCRIPTOR-commitment-member]. Producers of
-revision-8 descriptors MUST emit `Ed25519` or `ML-DSA-65`
+revision-8 and revision-9 descriptors MUST emit an algorithm whose registry
+row has issuance `emit`
 [CAP-DESCRIPTOR-commitment-emission].
 
 A key thumbprint MUST hash a canonical object containing exactly `algorithm`
@@ -241,7 +242,7 @@ and `public_key` under the `signer_key` digest domain
 is the key's canonical base64url encoding. Renaming a key leaves its
 thumbprint unchanged.
 
-At revision 8 active key thumbprints MUST be distinct
+At revisions 8 and 9 active key thumbprints MUST be distinct
 [CAP-DESCRIPTOR-distinct-key-material]. A commitment MUST hash the canonical
 array of every active tagged thumbprint, sorted bytewise, under the
 `descriptor_next_keys` digest domain [CAP-DESCRIPTOR-complete-key-set].
@@ -250,7 +251,7 @@ followed by NUL. Retired keys remain subject to key grammar and are
 excluded from this array.
 
 After predecessor binding and profile admission, a successor of a committed
-descriptor MUST carry revision 8 [CAP-DESCRIPTOR-opening-revision].
+descriptor MUST carry revision 8 or 9 [CAP-DESCRIPTOR-opening-revision].
 The verifier MUST compare the commitment to the successor's complete active
 key set in constant time [CAP-DESCRIPTOR-complete-key-opening]. A failed
 opening returns `descriptor_commitment_mismatch` in standalone verification
@@ -259,7 +260,7 @@ omit its own commitment. Valid competing openings remain fork evidence.
 
 #### Signer scopes
 
-A revision-8 Party Descriptor MAY carry `signing_scopes`
+A Party Descriptor at revision 8 or 9 MAY carry `signing_scopes`
 [CAP-DESCRIPTOR-signer-scopes]. Earlier descriptor grammars MUST reject the
 member [CAP-DESCRIPTOR-signer-scopes].
 The array holds at most 64 objects with exactly `role` and `signers`.
@@ -284,22 +285,69 @@ set if any predecessor commitment opens [CAP-DESCRIPTOR-signer-scopes].
 An acceptance or termination MUST match against the exact descriptor it
 pins [CAP-SCOPE-artifact-facts]. A receipt MUST use the issuing role's
 descriptor in the named accepted revision [CAP-SCOPE-artifact-facts].
-With a bare revision or an unrecognized revision, the receipt MUST report
+With a revision outside the accepted view, the receipt MUST report
 `scope_status: not_verified` and a null thumbprint [CAP-SCOPE-artifact-facts].
 The result of resolved matching is `matched` or `outside`, and its
 `signer_thumbprint` identifies the verified key. A later descriptor
 preserves scope matches on earlier pins. Receipt scope describes the
 evidence [CAP-SCOPE-artifact-facts].
 
+#### Possession proofs
+
+At revision 9, a descriptor MUST contain one proof for each distinct active
+key thumbprint, including keys carried forward. The closed
+`possession_proofs` array has 1 to 32 entries. Each entry holds exactly
+`key_thumbprint` and an unpadded base64url `signature`. Sort entries by
+thumbprint in byte order. Omitted, duplicate, extra, and retired-key proofs
+fail [CAP-DESCRIPTOR-possession].
+
+The descriptor digest hashes the validated canonical claims with only the
+top-level `possession_proofs` member removed. At genesis this digest is the
+party ID. Each key signs ASCII `charter-agreement-protocol/descriptor-possession`
+followed by NUL and the canonical object containing exactly
+`descriptor_digest`, `algorithm`, and `key_thumbprint`. The declaration
+supplies the algorithm and public key [CAP-DESCRIPTOR-possession].
+
+Assemble all proofs before signing the outer compact. The outer signature
+covers the complete payload, including the proofs. Genesis also needs its
+own outer signature. Each descriptor verification path checks all proofs
+and the outer signature. Claims decoding checks the proofs as well. Verify
+each supplied compact independently before reusing a result or coalescing
+observations [CAP-DESCRIPTOR-possession].
+
+A successor to a revision-9 descriptor MUST also carry revision 9. The floor
+applies to each link. A valid legacy sibling and a valid revision-9 sibling
+of a revision-8 predecessor remain fork evidence. An 8-to-9 link opens the
+existing commitment against the complete active thumbprint set
+[CAP-DESCRIPTOR-revision-floor].
+
+Registry rows separately mark issuance as `emit` or `verify_only`. EdDSA
+and ML-DSA-44 stay verifiable in historical artifacts. Revision-9 descriptors
+MUST use issuance-eligible declaration algorithms. Ed25519, ML-DSA-65 and
+ML-DSA-87 are issuance-eligible. A verifier applies its algorithm profile to
+each possession signature [CAP-DESCRIPTOR-possession].
+
+An uncommitted predecessor with an eligible continuity key can omit a lost
+key or retain its grammar-valid declaration as retired. A promised active
+key must appear at opening with a fresh proof. A signer that cannot supply
+all proofs produces no descriptor. When continuity cannot be maintained,
+the host can establish a new genesis and party ID. In-protocol replacement
+still needs the old assignor's assent and can become impossible after its
+last eligible key is lost.
+
 #### 4.2.2 Descriptor publication
 
 An unsigned publication MUST be canonical JSON with exactly
-`protocol_revision` equal to 8, `party_id`, `current_descriptor_digest`,
+`protocol_revision` equal to 8 or 9, `party_id`, `current_descriptor_digest`,
 `next_descriptor_digest`, and `descriptors`
 [CAP-PUBLICATION-closed-document]. The three digests MUST use canonical
 tagged SHA-256 encoding [CAP-PUBLICATION-coordinate-grammar]. The
 `descriptors` array MUST carry 2 to 4096 compact strings and satisfy
 the caller's JSON and artifact-set ceilings [CAP-PUBLICATION-bounded-history].
+A revision-9 publication carries a revision-9 head. Each direct compact
+string in that publication may use the descriptor byte ceiling. The normal
+JSON string ceiling applies elsewhere, and publication total bytes and
+history count keep their existing bounds.
 The publication digest MUST hash the canonical publication bytes under
 `descriptor_publication_content` [CAP-PUBLICATION-content-digest].
 The separator is `charter-agreement-protocol/descriptor-publication-content`
@@ -316,6 +364,9 @@ linear [CAP-PUBLICATION-linear-history]. The named next MUST be its sole head
 [CAP-PUBLICATION-next-head]. The named current MUST be the direct predecessor
 of next [CAP-PUBLICATION-direct-pair]. The parsed effective instant of next
 MUST be strictly later than current's [CAP-PUBLICATION-effective-order].
+An expected party ID must match the verified genesis. An optional retained
+descriptor checkpoint must appear in the verified ancestry of the head
+[CAP-DESCRIPTOR-checkpoint].
 
 Shape, canonical encoding, and publication relationship failures return
 `descriptor_publication_invalid`. Embedded commitment, signature, profile
@@ -373,7 +424,7 @@ producer refusals, verification preparation, snapshot membership, and
 runtime support in that order [CAP-SIGNING-prepare-order]. Descriptor
 context is absent or predecessor facts; acceptance, party replacement and
 termination context is an artifact set. Receipt preparation takes chain
-facts, or a bare charter revision for legacy charters.
+facts.
 
 Input construction MUST frame, canonicalize, validate claims and decode a
 zero-signature provisional compact under the caller's limits, including
@@ -393,9 +444,9 @@ receipt candidates may share a key id. A former holder's descriptor key may
 resolve from the claimed revision while the issuing role's current owner
 makes it ineligible. If all resolved receipt keys are ineligible on that
 basis, preparation returns `receipt_claims_mismatch` before membership
-[CAP-SIGNING-snapshot-membership]. A receipt against a bare legacy revision
-skips membership and reports `unnamed`. A bare revision-8 charter MUST
-return `signing_refused` during preparation [CAP-SIGNING-snapshot-membership].
+[CAP-SIGNING-snapshot-membership]. Preparing a receipt requires chain facts
+and an accepted named revision. A bare revision, absent revision, or
+proposed revision returns `signing_refused`.
 Other successful plans report `matched`.
 
 Checked producers MUST refuse an outside acceptance, termination, or
@@ -428,7 +479,7 @@ re-verification, claims matching and profile admission
 [CAP-SIGNING-shared-preparation].
 
 Preparation MUST check declared support plus a known-answer verification
-before returning a plan for every kind, including bare legacy revision receipts
+before returning a plan for every kind
 [CAP-SIGNING-runtime-support].
 That answer MUST be cached once per key algorithm
 [CAP-SIGNING-runtime-support]. A raising provider call
@@ -480,28 +531,35 @@ charter key of the issuing role; an unverifiable signature MUST be
 rejected [CAP-RECEIPT-signature-required]. The receipt's revision number
 MUST equal the number of the revision it names; a cross-number mismatch
 MUST be rejected [CAP-RECEIPT-revision-number-match]. A receipt inside a
-forked chain view MUST surface the conflict — the chain-conflict member
-is evidence, never suppressed [CAP-RECEIPT-conflict-visible]. A verifier
+forked charter view MUST report `view_fork: forked`
+[CAP-RECEIPT-conflict-visible]. A verifier
 MUST report the issuer's signed `outcome` claim verbatim and MUST NOT
 present it as an observed effect [CAP-RECEIPT-outcome-indeterminate].
 Unknown optional extension bodies MUST be retained byte-exactly through
 verification and named as quarantined [CAP-RECEIPT-extension-roundtrip].
 
-A chain-view receipt whose named revision is absent or whose revision
-facts have an `acceptance_status` other than `accepted` MUST NOT report a
-governing match or a matched deployment [CAP-RECEIPT-partial-view]. If the signature and charter and role claims
-can be verified from the accepted revisions present, the receipt remains valid as
-signed evidence. It reports `governing_match: mismatch` for a unique
-different governing revision or none, and `undetermined` in a contested
-view. It reports `chain_conflict: fork_evidenced` when the receipt's
-revision number is at or below the highest accepted revision in the view.
-An acceptance naming a missing revision invalidates the supplied view
-with `chain_invalid` before receipt verification
+Receipt verification requires verified chain facts. A bare revision returns
+`signature_unverifiable`. Claims-only decoding checks canonical framing and
+the receipt schema. It returns a decoded receipt
+[CAP-RECEIPT-claims-decode].
+
+The verifier reports `named_revision` as `accepted`, `proposed`,
+`absent_at_or_below_head`, or `absent_above_head`, using the highest accepted
+revision number. For a known revision, a deployment mismatch returns
+`receipt_claims_mismatch`. Only an accepted revision can yield a matched
+deployment fact [CAP-RECEIPT-partial-view].
+
+If the accepted view supplies a valid signing key, the receipt remains
+signed evidence. `governing_match` reports `mismatch` for another governing
+revision or when no revision governs, and `undetermined` for a contested
+instant. A dangling acceptance invalidates the view
 [CAP-RECEIPT-conflict-visible].
 
-Verification against a bare revision-8 charter is descriptive. The
-receipt facts MUST include both `signature` and `ownership` in
-`not_verified` [CAP-RECEIPT-partial-view].
+Key provenance consists of the verified signing key's thumbprint and
+every in-view declaration of that algorithm and public key. Each entry
+reports the descriptor digest, position and key status. A caller can
+supply `observed_at` to compare the issuer's `occurred_at` with its own
+observation [CAP-RECEIPT-issuer-time].
 
 #### Receipt inspection
 
@@ -553,9 +611,12 @@ well-formed at the segment level — a malformed compact rejects
 
 A descriptor chain MUST verify every descriptor signature in the supplied
 history; an unverifiable link invalidates the chain
-[CAP-DESCRIPTOR-CHAIN-signature-required]. Chain topology is reported,
-not adjudicated: a history with signed sibling forks reports a forked
-topology with every contested position named.
+[CAP-DESCRIPTOR-CHAIN-signature-required]. A forked history reports the
+descriptor digest at the first split. Post-split descriptors are contested
+and carry the first divergent sibling's digest as their branch ID. Common
+prefix descriptors remain superseded and may support assent
+[CAP-PARTY-DESCRIPTOR-superseded-visible]. A retained checkpoint must
+appear in the verified ancestry of a presented head [CAP-DESCRIPTOR-checkpoint].
 
 A chain view MUST be bounded before any decode or signature check, with
 each artifact list holding at most `max_artifact_set_items` items and the
@@ -627,6 +688,17 @@ termination, then compare it to the notice's named revision
 naming a predecessor that has just lost precedence does not close the
 charter. A notice naming the new governing revision closes it from that
 instant, including queries and receipts at the same instant.
+
+Charter facts separately report descriptor topology. An acceptance pinned
+after a descriptor fork stays in the signed evidence with
+`credit_reason: descriptor_contested`. Exclude it from ordinary and
+assignment assent counts. Assent pinned to the common prefix remains
+eligible [CAP-CHAIN-descriptor-contest].
+
+A caller can pin the unique accepted non-superseded charter head and
+supply a minimum accepted charter revision number. Competing heads fail
+the head pin. A proposed revision never satisfies the minimum
+[CAP-CHAIN-expected-revision].
 
 ### 6.1 Party quorums
 
@@ -715,7 +787,7 @@ or supersession target is still proposed [CAP-ASSIGNMENT-signing]. Ordinary quor
 refuse roles outside both acceptance rules, except for parties assenting
 to an assignment [CAP-ASSIGNMENT-signing]. Acceptances and notices paired with a revision-8 charter
 revision MUST themselves use protocol revision 8, with producers
-emitting `Ed25519` or `ML-DSA-65` [CAP-ASSIGNMENT-signing].
+using an issuance-eligible algorithm [CAP-ASSIGNMENT-signing].
 
 In a view containing an accepted assignment, receipt verification MUST
 compare the verified signing descriptor's party identity with the issuing
@@ -739,6 +811,16 @@ the record does not prove, and additions to the floor MUST accumulate
 without suppression [CAP-FACTS-union-complete]. Failures are typed and
 value-free: error codes are closed and rejected input is never echoed
 into an error, so verification failures are safe to log.
+
+Each verified signed-artifact facts record carries `envelope_digest` over
+the exact compact bytes. Hash ASCII `charter-agreement-protocol/compact-envelope`
+followed by NUL and the compact. Content digests keep their artifact
+domains [CAP-FACTS-envelope-digest].
+
+For termination verification, `observed_at` compares the issuer's signed
+`effective_at` with a caller observation. Receipt and termination results
+can report `before`, `equal`, or `after`. Verification reads no clock
+[CAP-RECEIPT-issuer-time].
 
 ## 8. Conformance corpus
 

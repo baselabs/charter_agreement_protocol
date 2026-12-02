@@ -859,6 +859,48 @@ defmodule CharterAgreementProtocol.RequirementMap do
      [
        {:corpus, ["party_descriptor.verify:invalid_encoding", "receipt.verify:invalid_encoding"]},
        {:gate, CharterAgreementProtocol.Architecture.PublicContractCoverageTest}
+     ]},
+    {"CAP-DESCRIPTOR-possession",
+     [
+       {:corpus, ["party_descriptor.verify:valid", "party_descriptor.verify:signature_invalid"]},
+       {:gate, CharterAgreementProtocol.VerificationContractTest},
+       {:mutation, "possession-transcript-unbound"}
+     ]},
+    {"CAP-DESCRIPTOR-revision-floor",
+     [
+       {:corpus, ["descriptor_chain.verify:chain_invalid", "descriptor_publication.verify:valid"]},
+       {:gate, CharterAgreementProtocol.VerificationContractTest}
+     ]},
+    {"CAP-DESCRIPTOR-checkpoint",
+     [
+       {:corpus,
+        ["descriptor_chain.verify:chain_invalid", "descriptor_publication.verify:invalid_constraint"]},
+       {:gate, CharterAgreementProtocol.VerificationContractTest}
+     ]},
+    {"CAP-CHAIN-descriptor-contest",
+     [
+       {:corpus, ["descriptor_chain.verify:descriptor_fork"]},
+       {:gate, CharterAgreementProtocol.VerificationContractTest}
+     ]},
+    {"CAP-CHAIN-expected-revision",
+     [
+       {:corpus, ["chain.verify:chain_invalid"]},
+       {:gate, CharterAgreementProtocol.VerificationContractTest}
+     ]},
+    {"CAP-RECEIPT-claims-decode",
+     [
+       {:corpus, ["receipt.decode:valid", "receipt.decode:invalid_encoding"]},
+       {:gate, CharterAgreementProtocol.ReceiptTest}
+     ]},
+    {"CAP-RECEIPT-issuer-time",
+     [
+       {:corpus, ["receipt.verify:valid"]},
+       {:gate, CharterAgreementProtocol.VerificationContractTest}
+     ]},
+    {"CAP-FACTS-envelope-digest",
+     [
+       {:corpus, ["receipt.decode:valid", "receipt.inspect:valid"]},
+       {:gate, CharterAgreementProtocol.VerificationContractTest}
      ]}
   ]
 

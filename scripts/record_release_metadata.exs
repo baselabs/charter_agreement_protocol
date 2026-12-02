@@ -40,6 +40,7 @@ registry_rows =
     {:object,
      [
        {"name", {:string, row.name}},
+       {"issuance", {:string, Atom.to_string(row.issuance)}},
        {"min_protocol_revision", {:integer, row.min_protocol_revision}},
        {"key_algorithm", {:string, row.key_algorithm}},
        {"public_key_bytes", {:integer, row.public_key_bytes}},

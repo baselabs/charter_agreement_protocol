@@ -27,7 +27,7 @@ Add CAP to the dependencies in the project's `mix.exs`:
 ```elixir
 def deps do
   [
-    {:charter_agreement_protocol, "~> 1.3"}
+    {:charter_agreement_protocol, "~> 2.0"}
   ]
 end
 ```

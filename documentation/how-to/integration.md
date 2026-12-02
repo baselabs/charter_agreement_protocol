@@ -303,14 +303,25 @@ key before it assembles the artifact, and runs the matching CAP verify
 function before it returns. If you call CAP's signing inputs directly, the
 verify step is yours.
 
+### Add possession proofs before signing a descriptor
+
+Pass the finalized revision-9 claims without `possession_proofs` to
+`descriptor_possession_signing_inputs/2`. It returns one signing request
+per active key, in wire order. Each request names the active key ID,
+algorithm, and exact transcript. Use `signer_thumbprint/1` on each
+corresponding key declaration.
+
+Put each tagged thumbprint and unpadded base64url signature in a proof
+object. Add the ordered list as `possession_proofs`, then prepare and sign
+the descriptor continuity request. Keep the entire compact for
+verification and use its verified content digest for lineage references.
+
 ### Check before external signing
 
 Pass the holder's snapshot public key as raw bytes. CAP derives and keeps its verification
 context in the returned plan. Acceptance, party replacement and termination use an
-`ArtifactSet`. A descriptor uses nil or predecessor facts. A receipt uses `ChainFacts` or,
-for a legacy charter, a `CharterRevision`. A bare legacy revision returns `key: :unnamed`
-because it names no descriptor key. Preparing against a bare revision-8 charter returns
-`:signing_refused`.
+`ArtifactSet`. A descriptor uses nil or predecessor facts. Receipt preparation
+requires verified chain facts with an accepted named revision.
 
 Keep the plan as returned. `finish_signing/2` assembles under its limits
 and runs public verification with its context and profile. Limits apply

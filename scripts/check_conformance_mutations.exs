@@ -71,6 +71,13 @@ defmodule CharterAgreementProtocol.ConformanceMutationGate do
       command: ~w(mix test test/conformance/runner_report_cli_test.exs --seed 42)
     },
     %{
+      name: "possession-transcript-unbound",
+      path: "lib/charter_agreement_protocol/party_descriptor.ex",
+      from: "Signature.verify(message, signature, key.public_key, key.algorithm)",
+      to: "if(byte_size(message) + byte_size(signature) > 0, do: :ok, else: possession_error())",
+      command: ~w(mix test test/charter_agreement_protocol/verification_contract_test.exs --seed 42)
+    },
+    %{
       name: "next-key-opening-skip",
       path: "lib/charter_agreement_protocol/party_descriptor.ex",
       from: "true <- Digest.equal?(expected, commitment_digest(descriptor.verification_keys))",
@@ -115,8 +122,8 @@ defmodule CharterAgreementProtocol.ConformanceMutationGate do
     %{
       name: "next-key-downgrade-accepted",
       path: "lib/charter_agreement_protocol/party_descriptor.ex",
-      from: "    with 8 <- descriptor.protocol_revision,",
-      to: "    with true <- descriptor.protocol_revision in [1, 2, 3, 8],",
+      from: "    with revision when revision in [8, 9] <- descriptor.protocol_revision,",
+      to: "    with true <- descriptor.protocol_revision in [1, 2, 3, 8, 9],",
       command:
         ~w(mix test test/charter_agreement_protocol/descriptor_publication_test.exs --seed 42)
     },
@@ -432,8 +439,8 @@ defmodule CharterAgreementProtocol.ConformanceMutationGate do
     %{
       name: "receipt-conflict-silenced",
       path: "lib/charter_agreement_protocol/receipt.ex",
-      from: "    if chain.chain_topology == :forked or unrecognized_at_accepted_number?,",
-      to: "    if false,",
+      from: "view_fork: if(chain.chain_topology == :forked, do: :forked, else: :none),",
+      to: "view_fork: :none,",
       command: ~w(mix test test/charter_agreement_protocol/receipt_test.exs --seed 42)
     },
     %{
@@ -468,7 +475,7 @@ defmodule CharterAgreementProtocol.ConformanceMutationGate do
       name: "mldsa-binding-defeat",
       path: "lib/charter_agreement_protocol/algorithm.ex",
       from:
-        "    %{\n      name: \"ML-DSA-44\",\n      min_protocol_revision: 3,\n      key_algorithm: \"ML-DSA-44\",\n      public_key_bytes: 1312,\n      signature_bytes: 2420\n    },",
+        "    %{\n      name: \"ML-DSA-44\",\n      issuance: :verify_only,\n      min_protocol_revision: 3,\n      key_algorithm: \"ML-DSA-44\",\n      public_key_bytes: 1312,\n      signature_bytes: 2420\n    },",
       to: " ",
       command: ~w(mix test test/architecture/algorithm_name_agility_test.exs --seed 42)
     },

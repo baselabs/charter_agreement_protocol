@@ -72,7 +72,7 @@ results in them.
 Add the dependency to `mix.exs` and run `mix deps.get`.
 
 ```elixir
-{:charter_agreement_protocol, "~> 1.3"}
+{:charter_agreement_protocol, "~> 2.0"}
 ```
 
 ## Verify a charter

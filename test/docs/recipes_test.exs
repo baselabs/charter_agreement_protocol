@@ -222,7 +222,7 @@ defmodule CharterAgreementProtocol.Docs.RecipesTest do
   defp check("Compose and sign a receipt", b, _output) do
     facts = b.receipt_facts
     assert facts.governing_match == :match
-    assert facts.chain_conflict == :none
+    assert facts.view_fork == :none
     assert facts.signing_key_id == "issuer-key"
     assert {facts.protocol_revision, facts.alg} == {2, "Ed25519"}
 
