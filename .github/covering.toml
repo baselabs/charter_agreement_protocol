@@ -1,7 +1,7 @@
 # Covering declaration for the `gate` job in .github/workflows/ci.yml.
 # The covering command (`mix ci`) runs these gate commands first, in this order.
 
-gate = ["mix gate"]
+gate = ["python3 scripts/covering_parity.py check", "mix gate"]
 
 setup = ["actions/checkout", "erlef/setup-beam", "actions/setup-go", "actions/upload-artifact"]
 
@@ -9,9 +9,10 @@ setup = ["actions/checkout", "erlef/setup-beam", "actions/setup-go", "actions/up
 name = "MIX_OS_CONCURRENCY_LOCK"
 reason = "Works around a Mix build-lock handoff between sequential mix processes on the hosted runner; results do not depend on it."
 
-[[ignore_env]]
-name = "GATE_CLASS"
-reason = "Marks the job's class for the qualification graph; no command reads it."
+[[ci_only]]
+job = "gate"
+step = "Install the workflow parser on hosted runners when needed"
+reason = "Installs an Ubuntu system package on a hosted runner if its system Python lacks PyYAML."
 
 [[ci_only]]
 job = "gate"
