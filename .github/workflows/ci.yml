@@ -335,7 +335,7 @@ jobs:
 
   mutations:
     needs: [gate, build]
-    name: Conformance mutations (${{ matrix.lane.name }}, ${{ matrix.shard }})
+    name: Conformance mutations (${{ matrix.name }}, ${{ matrix.shard }})
     # Run 46727362333: the unsharded sweep including baselines took 19m57s.
     # Use its whole measured duration plus 10m03s as the initial shard bound.
     timeout-minutes: 30
