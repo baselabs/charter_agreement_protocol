@@ -12,6 +12,7 @@ defmodule CharterAgreementProtocol.SignerScopeTest do
     CharterRevisionFixture,
     Error,
     Limits,
+    ReceiptFixture,
     SigningFixture,
     Timestamp
   }
@@ -173,6 +174,44 @@ defmodule CharterAgreementProtocol.SignerScopeTest do
         end
       end
     end
+  end
+
+  test "receipt verification rejects an incomplete quorum roster in the retained view" do
+    issuer = descriptor("Ed25519", "issuer")
+    acceptor = descriptor("Ed25519", "acceptor")
+    observer = descriptor("Ed25519", "observer")
+    genesis = revision(issuer, acceptor, observer, "acceptor")
+    votes = [vote(genesis, issuer, "issuer"), vote(genesis, acceptor, "acceptor")]
+    limits = Limits.default()
+
+    assert {:ok, view} =
+             CAP.verify_chain(
+               [genesis.bytes],
+               votes,
+               Enum.map([issuer, acceptor, observer], & &1.compact),
+               [],
+               limits
+             )
+
+    assert view.accepted_revision_digests == [genesis.digest]
+
+    receipt =
+      genesis
+      |> ReceiptFixture.claims(%{"issuing_party_role" => "observer"})
+      |> ReceiptFixture.compact(observer)
+
+    assert {:ok, %{named_revision: :accepted, signing_key_id: "observer"}} =
+             CAP.verify_receipt(receipt, view, limits)
+
+    retained =
+      Enum.reject(view.descriptor_chains, fn %{descriptors: [facts]} ->
+        facts.descriptor_digest == observer.digest
+      end)
+
+    assert length(retained) == 2
+
+    assert {:error, %Error{code: :chain_invalid, subject: ["chain"]}} =
+             CAP.verify_receipt(receipt, %{view | descriptor_chains: retained}, limits)
   end
 
   test "retained predecessor scopes are checked for shape and re-read from signed bytes" do
