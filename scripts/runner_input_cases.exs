@@ -2,9 +2,12 @@ defmodule CharterAgreementProtocol.RunnerInputCases do
   alias CharterAgreementProtocol.Conformance.Corpus
 
   @deferred_surfaces ~w(descriptor_publication.verify receipt.inspect)
+  # Claims decoding reads only a compact; its cases come from the verification
+  # contract rows, which join the corpus after these runner inputs.
+  @decode_surfaces ~w(receipt.decode)
 
   def cases(cases) do
-    surfaces = Corpus.surfaces() -- @deferred_surfaces
+    surfaces = Corpus.surfaces() -- (@deferred_surfaces ++ @decode_surfaces)
 
     profile_cases(cases, surfaces) ++
       context_cases(cases) ++
