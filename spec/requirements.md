@@ -11,7 +11,7 @@ requirement. Regenerate with `mix run scripts/render_requirements.exs`.
 ## Bound evidence
 
 - Requirements: 126
-- Corpus cells: 122
+- Corpus cells: 123
 - Named mutations: 106
 
 ## Requirements
@@ -264,7 +264,7 @@ requirement. Regenerate with `mix run scripts/render_requirements.exs`.
 
 ### CAP-CONFORMANCE-runner-inputs
 
-- Corpus: `base64url.decode:invalid_type`, `json.decode:invalid_type`, `canonicalization.encode:invalid_type`, `digest.hash:invalid_type`, `schema.validate:invalid_type`, `party_descriptor.verify:invalid_type`, `descriptor_chain.verify:invalid_type`, `descriptor_publication.verify:invalid_type`, `charter_revision.decode:invalid_type`, `acceptance.verify:invalid_type`, `acceptance.equivocation:invalid_type`, `termination.verify:invalid_type`, `chain.verify:invalid_type`, `chain.verify_profile:invalid_type`, `governing_revision:invalid_type`, `receipt.verify:invalid_type`, `receipt.inspect:invalid_type`, `signing.prepare:invalid_type`
+- Corpus: `base64url.decode:invalid_type`, `json.decode:invalid_type`, `canonicalization.encode:invalid_type`, `digest.hash:invalid_type`, `schema.validate:invalid_type`, `party_descriptor.verify:invalid_type`, `descriptor_chain.verify:invalid_type`, `descriptor_publication.verify:invalid_type`, `charter_revision.decode:invalid_type`, `acceptance.verify:invalid_type`, `acceptance.equivocation:invalid_type`, `termination.verify:invalid_type`, `chain.verify:invalid_type`, `chain.verify_profile:invalid_type`, `governing_revision:invalid_type`, `receipt.verify:invalid_type`, `receipt.decode:invalid_type`, `receipt.inspect:invalid_type`, `signing.prepare:invalid_type`
 - Gate: `CharterAgreementProtocol.Conformance.RunnerPropertyTest`
 - Mutation: `runner-null-axis-default`
 
