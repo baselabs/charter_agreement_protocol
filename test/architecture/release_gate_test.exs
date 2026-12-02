@@ -25,6 +25,7 @@ defmodule CharterAgreementProtocol.Architecture.ReleaseGateTest do
     scope-assignment-assent-bypass
     scope-termination-count-bypass
     scope-receipt-preparation-bypass
+    possession-transcript-unbound
     next-key-opening-skip
     next-key-prefix-dropped
     next-key-algorithm-omitted
