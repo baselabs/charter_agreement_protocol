@@ -32,6 +32,7 @@ defmodule CharterAgreementProtocol.Receipt do
     Internal.Retained,
     Internal.SigningScope,
     Limits,
+    PartyDescriptor,
     ReceiptFacts,
     ReceiptInspection,
     RevisionFacts,
