@@ -414,6 +414,8 @@ defmodule CharterAgreementProtocol.PartyDescriptor do
     end
   end
 
+  defp verify_possession(_descriptor, _profile), do: :ok
+
   defp verify_proofs(digest, keys, proofs, profile) do
     Enum.reduce_while(Enum.zip(keys, proofs), :ok, fn
       {{thumbprint, key}, {_same_thumbprint, signature}}, :ok ->
@@ -423,8 +425,6 @@ defmodule CharterAgreementProtocol.PartyDescriptor do
         end
     end)
   end
-
-  defp verify_possession(_descriptor, _profile), do: :ok
 
   defp verify_proof(digest, thumbprint, key, signature, profile) do
     message = possession_transcript(digest, thumbprint, key.algorithm)
