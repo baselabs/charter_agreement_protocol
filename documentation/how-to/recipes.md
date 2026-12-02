@@ -20,6 +20,7 @@ this page runs in a test, both with the setup alone and in page order.
 ```elixir
 alias CharterAgreementProtocol, as: CAP
 alias CharterAgreementProtocol.{Base64Url, Digest, Limits}
+alias CharterAgreementProtocol.Capability.Profile
 
 limits = Limits.default()
 
@@ -190,8 +191,6 @@ one verification admits. Out-of-profile artifacts are rejected before any
 signature check, the same way on every runtime.
 
 ```elixir
-alias CharterAgreementProtocol.Capability.Profile
-
 {:ok, ed25519_only} = Profile.new(algorithms: ["Ed25519"], revisions: {2, 3})
 
 {:ok, _facts} =
@@ -245,10 +244,17 @@ receipt_claims = %{
   "extensions" => %{"critical" => %{}, "optional" => %{}}
 }
 
-{:ok, input} =
-  CAP.receipt_signing_input(%{"kid" => "issuer-key", "claims" => receipt_claims})
+{:ok, plan} =
+  CAP.prepare_signing(
+    :receipt,
+    %{"kid" => "issuer-key", "claims" => receipt_claims, "public_key" => issuer_public},
+    chain_facts,
+    limits,
+    Profile.full()
+  )
 
-receipt = sign.(input, issuer_private)
+signature = :crypto.sign(:eddsa, :none, plan.request.transcript, [issuer_private, :ed25519])
+{:ok, receipt} = CAP.finish_signing(plan, signature)
 
 # Verify against the full chain view before you store or send the receipt.
 {:ok, receipt_facts} = CAP.verify_receipt(receipt, chain_facts, limits)
@@ -264,16 +270,17 @@ verifies with `:undetermined`.
 `bap`-scheme one requires it. [Receipts](../topics/verification/receipts.md) covers the members and
 the allowed `decision` and `outcome` pairs.
 
-You can also verify a receipt against the decoded revision alone, for
-example before you hold the descriptors:
+Decode the receipt to read the issuer's claims while you gather the signed
+charter artifacts. The decoder checks the receipt's structure. Signature
+verification requires chain facts.
 
 ```elixir
 {:ok, claims} = CAP.decode_receipt(receipt, limits)
 claims.outcome
 ```
 
-Decoded claims can be read while you gather the signed charter artifacts.
-Verify with `verify_receipt/3` once you hold the chain.
+A decoded revision alone yields `:signature_unverifiable` from
+`verify_receipt/3`.
 
 ## Rotate a party's signing key
 

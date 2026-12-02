@@ -226,10 +226,11 @@ defmodule CharterAgreementProtocol.Docs.RecipesTest do
     assert facts.signing_key_id == "issuer-key"
     assert {facts.protocol_revision, facts.alg} == {2, "Ed25519"}
 
-    revision_only = b.revision_only
-    assert revision_only.governing_match == :undetermined
-    assert revision_only.signing_key_id == nil
-    assert :signature in revision_only.not_verified
+    assert %CAP.Receipt{outcome: :effect_committed} = b.claims
+    assert b.claims.revision_digest == facts.revision_digest
+
+    assert {:error, %Error{code: :signature_unverifiable}} =
+             CAP.verify_receipt(b.receipt, b.revision, b.limits)
   end
 
   defp check("Rotate a party's signing key", b, _output) do

@@ -184,20 +184,24 @@ before any cryptographic work; an artifact outside the profile's name set
 MUST be rejected as out of profile, and an artifact whose
 `protocol_revision` is outside the profile's revision range MUST be
 rejected as out of profile, on every substrate alike
-[CAP-PROFILE-admission-axes]. A call that re-verifies caller-supplied
-context MUST apply the same profile to every artifact in that context:
-the supplied revision first, then the supplied descriptor history or
-artifact set, then the artifact under verification. Receipt verification
-requires a verified caller-supplied artifact view
-[CAP-PROFILE-context-admission]. A profile never widens admission, and
-verification under the full profile is exactly verification without one
-[CAP-PROFILE-narrow-verification]. The `typ` value MUST be one of the four
-registered artifact types (`cap+party`, `cap+acceptance`,
-`cap+termination`, `cap+receipt`), and a verifier MUST NOT accept an
-artifact whose `typ` differs from the expected type for the call
-[CAP-COMPACT-JWS-type-isolation]. The `kid` member is a bounded-ASCII
-lookup hint with no authority by itself; resolution against the declared
-key history decides which key verifies.
+[CAP-PROFILE-admission-axes].
+
+A call that re-verifies caller-supplied context MUST apply the same profile
+to every artifact in that context [CAP-PROFILE-context-admission]. Check
+the supplied revision first when present, then the supplied descriptor
+history or artifact set, then the artifact under verification.
+
+A profile never widens admission. Verification under the full profile
+gives the same result as verification without a profile
+[CAP-PROFILE-narrow-verification].
+
+The `typ` value MUST be one of the four registered artifact types
+(`cap+party`, `cap+acceptance`, `cap+termination`, `cap+receipt`), and a
+verifier MUST NOT accept an artifact whose `typ` differs from the expected
+type for the call [CAP-COMPACT-JWS-type-isolation].
+
+The `kid` member is a bounded ASCII lookup hint. Resolving the hint against
+the declared key history determines which key verifies the signature.
 
 ### 4.2 Party Descriptor (`cap+party`)
 
@@ -295,11 +299,12 @@ evidence [CAP-SCOPE-artifact-facts].
 #### Possession proofs
 
 At revision 9, a descriptor MUST contain one proof for each distinct active
-key thumbprint, including keys carried forward. The closed
-`possession_proofs` array has 1 to 32 entries. Each entry holds exactly
-`key_thumbprint` and an unpadded base64url `signature`. Sort entries by
-thumbprint in byte order. Omitted, duplicate, extra, and retired-key proofs
-fail [CAP-DESCRIPTOR-possession].
+key thumbprint, including keys carried forward [CAP-DESCRIPTOR-possession].
+
+The closed `possession_proofs` array has 1 to 32 entries. Each entry holds
+exactly `key_thumbprint` and an unpadded base64url `signature`. Sort entries
+by thumbprint in byte order. Omitted, duplicate, extra, and retired-key
+proofs fail [CAP-DESCRIPTOR-possession].
 
 The descriptor digest hashes the validated canonical claims with only the
 top-level `possession_proofs` member removed. At genesis this digest is the
@@ -315,17 +320,17 @@ and the outer signature. Claims decoding checks the proofs as well. Verify
 each supplied compact independently before reusing a result or coalescing
 observations [CAP-DESCRIPTOR-possession].
 
-A successor to a revision-9 descriptor MUST also carry revision 9. The floor
-applies to each link. A valid legacy sibling and a valid revision-9 sibling
-of a revision-8 predecessor remain fork evidence. An 8-to-9 link opens the
-existing commitment against the complete active thumbprint set
-[CAP-DESCRIPTOR-revision-floor].
+A successor to a revision-9 descriptor MUST also carry revision 9
+[CAP-DESCRIPTOR-revision-floor]. The floor applies to each link. A valid
+legacy sibling and a valid revision-9 sibling of a revision-8 predecessor
+remain fork evidence. An 8-to-9 link opens the existing commitment against
+the complete active thumbprint set.
 
 Registry rows separately mark issuance as `emit` or `verify_only`. EdDSA
 and ML-DSA-44 stay verifiable in historical artifacts. Revision-9 descriptors
-MUST use issuance-eligible declaration algorithms. Ed25519, ML-DSA-65 and
-ML-DSA-87 are issuance-eligible. A verifier applies its algorithm profile to
-each possession signature [CAP-DESCRIPTOR-possession].
+MUST use issuance-eligible declaration algorithms [CAP-DESCRIPTOR-possession].
+Ed25519, ML-DSA-65, and ML-DSA-87 are issuance-eligible. A verifier applies
+its algorithm profile to each possession signature.
 
 An uncommitted predecessor with an eligible continuity key can omit a lost
 key or retain its grammar-valid declaration as retired. A promised active

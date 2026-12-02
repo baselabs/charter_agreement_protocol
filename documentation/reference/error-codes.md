@@ -227,9 +227,9 @@ The CLI prints `conformance verification failed` and exits with status 1.
 
 ## Appendix: how each code is exercised
 
-Every code is produced either by a case in the conformance corpus
-(`corpus-exercised`) or, where no corpus case can produce it, by the
-library's own tests through the public API (`test-exercised`).
+The table records coverage for the certified release. It marks a code
+`corpus-exercised` when a conformance case expects it. It marks a code
+`test-exercised` when only the library's public API tests exercise it.
 
 | Code | Exercised by | Why |
 |---|---|---|
