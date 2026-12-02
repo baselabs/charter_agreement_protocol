@@ -15,7 +15,10 @@ defmodule CharterAgreementProtocol.PackageGate do
     project = Mix.Project.config()
     app = to_string(project[:app])
     name = to_string(project[:package][:name] || project[:app])
-    declaration = @root |> Path.join(".github/hex-packages.json") |> File.read!() |> JSON.decode!()
+
+    declaration =
+      @root |> Path.join(".github/hex-packages.json") |> File.read!() |> JSON.decode!()
+
 
     with %{^name => entry} when map_size(declaration) == 1 <- declaration,
          %{"app" => ^app, "directory" => ".", "files" => files, "requirements" => reqs} <- entry,
