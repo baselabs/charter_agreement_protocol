@@ -356,6 +356,7 @@ defmodule CharterAgreementProtocol.ConformanceSchemaGate do
     Enum.map(variants, fn variant ->
       members = schema_member(variant, "properties")
       protocol_revision = schema_member(members, "protocol_revision")
+
       {:integer, revision} =
         schema_member(protocol_revision, "const") || schema_member(protocol_revision, "minimum")
 
