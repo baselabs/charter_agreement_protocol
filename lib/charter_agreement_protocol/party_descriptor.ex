@@ -1,8 +1,8 @@
 defmodule CharterAgreementProtocol.PartyDescriptor do
   @moduledoc """
-  CAP never authorizes.
-
   Closed Party Descriptor codec and predecessor-bound signature verifier.
+
+  CAP never authorizes.
 
   Descriptor-chain continuity proves possession linkage between key sets. It
   does not establish organizational identity, legal validity, or authority.
@@ -419,7 +419,7 @@ defmodule CharterAgreementProtocol.PartyDescriptor do
 
   # The key-grammar gate mirrors the alg-name binding rule one layer down: an
   # ML-DSA key inside a revision-1 or revision-2 descriptor rejects, because no
-  # honest producer could have minted it (docs/adr/ml-dsa-admission.md).
+  # honest producer could have minted it (docs/adr/0004-ml-dsa-admission.md).
   defp key_revision_gate("Ed25519", _protocol_revision), do: :ok
 
   defp key_revision_gate(_ml_dsa, protocol_revision) when protocol_revision >= 3, do: :ok

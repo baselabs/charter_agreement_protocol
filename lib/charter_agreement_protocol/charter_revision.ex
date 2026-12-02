@@ -1,8 +1,8 @@
 defmodule CharterAgreementProtocol.CharterRevision do
   @moduledoc """
-  CAP never authorizes.
-
   Closed codec for one unsigned Charter Revision.
+
+  CAP never authorizes.
 
   Decoding proves canonical syntax and the revision-local contract. Revision
   chain continuity, acceptance policy, and supersession effects require a

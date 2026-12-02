@@ -9,8 +9,9 @@ defmodule CharterAgreementProtocol.Architecture.ReleaseMetadataTest do
     assert "priv/release-metadata.json" in files
     assert "priv/verifier-source.json" in files
     assert "spec" in files
-    assert "docs/errata.md" in files
-    assert "docs/adr/conformance-release-candidate.md" in files
+    assert "usage-rules.md" in files
+    assert "documentation" in files
+    assert "docs/adr" in files
     refute Enum.any?(files, &String.starts_with?(&1, "verifier"))
     refute Enum.any?(files, &String.starts_with?(&1, "scripts"))
     refute Enum.any?(files, &String.starts_with?(&1, "test"))

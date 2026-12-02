@@ -1,5 +1,5 @@
 defmodule CharterAgreementProtocol.Internal.CaseJson do
-  @moduledoc "CAP never authorizes. Internal corpus case encoding preserving numeric token types."
+  @moduledoc false
 
   alias CharterAgreementProtocol.{Canonicalization, Error, Json}
 

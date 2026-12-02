@@ -37,7 +37,7 @@ defmodule CharterAgreementProtocol.Architecture.IdentifierNamingTest do
 
     for fixture <- [
           %{
-            path: "docs/package.exs",
+            path: "documentation/package.exs",
             kind: :package_source_ref,
             name: ~S(source_ref: "v#{@version}")
           },

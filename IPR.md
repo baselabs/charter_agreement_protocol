@@ -1,5 +1,13 @@
 # Intellectual property
 
+<!--
+SPDX-FileCopyrightText: 2026 BaseLabs Holdings LLC
+SPDX-License-Identifier: Apache-2.0
+-->
+
+Read this policy when using, implementing or contributing to CAP. It
+covers the project license, stewardship and contribution terms.
+
 **Steward.** BaseLabs Holdings LLC is the steward of the Charter Agreement Protocol
 specification and holds the copyright in the work it contributes. Contributors keep the
 copyright in their contributions.

@@ -1,5 +1,5 @@
 defmodule CharterAgreementProtocol.Quorum do
-  @moduledoc "CAP never authorizes. Revision-local rules and distinct-role quorum checks."
+  @moduledoc "Revision-local rules and distinct-role quorum checks. CAP never authorizes."
 
   alias CharterAgreementProtocol.{Digest, Error}
 

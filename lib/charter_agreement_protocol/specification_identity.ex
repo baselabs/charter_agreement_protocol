@@ -1,12 +1,12 @@
 defmodule CharterAgreementProtocol.SpecificationIdentity do
   @moduledoc """
-  CAP never authorizes.
-
   Canonical self-delimiting manifest over the normative specification set:
   per file, the sorted relative path, the byte length, and the raw SHA-256,
   hashed under the specification digest domain. The release check pins the
   recorded digest, so any change to the specification bytes fails it until
   the digest is recorded again.
+
+  CAP never authorizes.
   """
 
   alias CharterAgreementProtocol.Digest

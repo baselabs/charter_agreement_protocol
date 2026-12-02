@@ -815,7 +815,7 @@ defmodule CharterAgreementProtocol.SigningInputTest do
   defp envelope(kid, claims), do: %{"kid" => kid, "claims" => mint(claims)}
 
   # Producer-side calls mint at the emission revision — exactly what a host
-  # does after revision 2 (docs/adr/algorithm-name-agility.md): new minting
+  # does after revision 2 (docs/adr/0003-algorithm-name-agility.md): new minting
   # is exactly (Ed25519, 2).
   defp mint(claims),
     do: Map.put(claims, "protocol_revision", 2)

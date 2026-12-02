@@ -1,8 +1,8 @@
 defmodule CharterAgreementProtocol.CompactJws do
   @moduledoc """
-  CAP never authorizes.
-
   Bounded parser and verifier for attached compact JWS envelopes.
+
+  CAP never authorizes.
 
   The parser accepts only canonical protected-header and payload bytes. A key
   identifier remains an untrusted hint until an artifact verifier resolves it
@@ -219,7 +219,7 @@ defmodule CharterAgreementProtocol.CompactJws do
 
   defp protected_header(_value, _expected_typ), do: protected_error()
 
-  # The per-artifact binding rule (docs/adr/algorithm-name-agility.md): the
+  # The per-artifact binding rule (docs/adr/0003-algorithm-name-agility.md): the
   # alg name and the payload's protocol_revision must satisfy the registry
   # row together — EdDSA at any accepted revision, Ed25519 from revision 2.
   # Revision range alone is the per-artifact schemas' job; this binds the

@@ -1,8 +1,16 @@
 # Changelog
 
+<!--
+SPDX-FileCopyrightText: 2026 BaseLabs Holdings LLC
+SPDX-License-Identifier: Apache-2.0
+-->
+
 All notable public changes to `charter_agreement_protocol` are documented here.
 
 ## [Unreleased]
+
+- Organize the HexDocs home, tutorials, guides and reference. Ship usage rules
+  and collect supported releases and runtime requirements in the compatibility reference.
 
 - Store one canonical case per line in generated conformance files.
   Readers also accept the compact layout in earlier releases.
@@ -289,7 +297,7 @@ calls under the full profile are unaffected.
 
 ### Changed
 
-- The [upgrade guide](docs/guides/upgrading-verification-identity.md) no
+- The [upgrade guide](documentation/how-to/upgrading-verification-identity.md) no
   longer lists `spec_digest` among the values to compare when you replay
   stored verdicts. Record it, but compare `verification_semantics_version`,
   the explicit limits, `signature_registry_digest`, and each artifact's
@@ -313,7 +321,7 @@ calls under the full profile are unaffected.
   `charter_agreement_signer`.
 - The API reference documents every facts struct's fields and gives examples
   for the main module's functions. Internal modules no longer appear.
-- `docs/protocol.md` and `docs/test-vectors.md` are merged into the
+- The former protocol and test-vector guides are merged into the
   reference and implementer pages.
 
 ### Repository-side
@@ -349,7 +357,7 @@ certified corpus, census digest, and semantics identity (4) are unchanged.
 
 ### Fixed
 
-- `docs/adr/release-identity.md` now ships in the archive: three
+- `docs/adr/0007-release-identity.md` now ships in the archive: three
   in-package files referenced it (the errata policy's immutability
   statement, the no-versioning rule's two approved boundary exceptions,
   and the issued consumer transition contract) but the 0.4.0 file list
@@ -404,7 +412,7 @@ owner rulings 2026-09-24. No wire change — `protocol_revision` stays 3.
   released-artifact integrity check and relaxes only the compiled
   applicability floor and the current extension-registry identity.
 - The consumer transition contract is ISSUED
-  (docs/guides/upgrading-verification-identity.md): no protocol-side act
+  (documentation/how-to/upgrading-verification-identity.md): no protocol-side act
   preserves a persisted tuple that includes package version or census
   digests; the verification-identity tuple to persist instead is named
   and warranted; the pinning mechanics are stated; the consumer rehearsal
@@ -499,13 +507,13 @@ Toolchain-and-hygiene release; no wire-visible or behavioral library change
   linked, `:crypto.supports(:public_keys)` exposes none of
   `:mldsa44/65/87`, so the revision-3 corpus fail-closes on 27. The range,
   the set, `.tool-versions`, and the CI matrix lanes move together in one
-  commit; docs/adr/supported-otp-set.md records the probes, the proof legs,
+  commit; docs/adr/0006-supported-otp-set.md records the probes, the proof legs,
   and the floor lane green end to end on Elixir 1.19.5 / OTP 28.5.0.3.
 - CI's floor lane mirrors the signer sibling's (Elixir 1.19.5 /
   OTP 28.5.0.3 on ubuntu-26.04). dialyxir moves to 1.4.8 and ex_doc to
   0.40.4; the charter-family `==` pins carry inline exact-identity reasons.
 - Dependency currency becomes latest-first and gated
-  (docs/adr/dependency-currency-gate.md): `mix currency.check` runs inside
+  (docs/adr/0005-dependency-currency-gate.md): `mix currency.check` runs inside
   the quality battery and as its own CI step. The gate fails on any
   resolvable drift, prints every resolver-rejected pin with its requirement
   chain, classifies on the rendered table with whitespace-anchored matches,

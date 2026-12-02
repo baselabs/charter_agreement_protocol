@@ -1,8 +1,8 @@
 defmodule CharterAgreementProtocol.Digest do
   @moduledoc """
-  CAP never authorizes.
-
   Tagged SHA-256 content digests over canonical bytes.
+
+  CAP never authorizes.
 
   Preimages are `separator || <<0>> || bytes`; the wire form is
   `sha-256:<43-character unpadded base64url>`. Equality consumes every byte

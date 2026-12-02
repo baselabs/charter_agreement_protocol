@@ -1,8 +1,8 @@
 defmodule CharterAgreementProtocol.DescriptorChain do
   @moduledoc """
-  CAP never authorizes.
-
   Complete in-view descriptor-chain verification and fork evidence.
+
+  CAP never authorizes.
 
   A fork is returned as a fact. The verifier never chooses one signed sibling
   as the winner and never claims that its input view is globally complete.

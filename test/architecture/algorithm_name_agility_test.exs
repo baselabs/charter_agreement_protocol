@@ -1,6 +1,6 @@
 defmodule CharterAgreementProtocol.Architecture.AlgorithmNameAgilityTest do
   @moduledoc """
-  The revision-2 alg-name contract (docs/adr/algorithm-name-agility.md):
+  The revision-2 alg-name contract (docs/adr/0003-algorithm-name-agility.md):
   the closed registry, the per-artifact binding rule, the emission
   contract, and the mixed-revision composition that keeps charters
   verifiable across revisions. The (rev 1, Ed25519) negative and the
@@ -66,7 +66,7 @@ defmodule CharterAgreementProtocol.Architecture.AlgorithmNameAgilityTest do
 
   test "the binding rule binds the name to the revision, per artifact" do
     # EdDSA: any accepted revision — including revision 3, the deliberate
-    # revision-3 widening (docs/adr/ml-dsa-admission.md)
+    # revision-3 widening (docs/adr/0004-ml-dsa-admission.md)
     assert CAP.Algorithm.binds?("EdDSA", 1)
     assert CAP.Algorithm.binds?("EdDSA", 2)
     assert CAP.Algorithm.binds?("EdDSA", 3)

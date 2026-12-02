@@ -26,7 +26,7 @@ spec_digest =
   |> SpecificationIdentity.digest()
   |> Digest.to_tagged()
 
-guide = "docs/guides/conformance.md"
+guide = "documentation/reference/conformance.md"
 replace.(guide, ~r/(\| Corpus digest \| `)[^`]+/, index["corpus_digest"])
 replace.(guide, ~r/(\| Index SHA-256 \(base64url\) \| `)[^`]+/, index_sha)
 replace.(guide, ~r/(\| Extension registry digest \| `)[^`]+/, index["registry_digest"])

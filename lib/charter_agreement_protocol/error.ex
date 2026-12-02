@@ -17,7 +17,7 @@ defmodule CharterAgreementProtocol.Error do
   Errors CAP returns never echo rejected bytes, so they are safe to log.
   `new/3` does not check where its strings come from, so an error you build
   yourself carries whatever subject and detail you give it. The
-  [Handle errors](error-codes.md) guide gives each code's meaning, cause and
+  [error reference](error-codes.md) gives each code's meaning, cause and
   what to do.
 
   ## Codes by layer

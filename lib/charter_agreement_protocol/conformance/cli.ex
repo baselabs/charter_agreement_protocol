@@ -1,13 +1,13 @@
 defmodule CharterAgreementProtocol.Conformance.Cli do
   @moduledoc """
-  CAP never authorizes.
-
   Filesystem adapter for the pure corpus loader, runner, and report. The CLI
   accepts only an explicit corpus directory and refuses any corpus whose
   index SHA-256 differs from the one pinned for this release. The
   specification digest, the fourth release identity, is recorded in
   `priv/release-metadata.json` and checked when a release is prepared, not
   by corpus verification.
+
+  CAP never authorizes.
   """
 
   alias CharterAgreementProtocol.Conformance.{Corpus, Report, Runner}

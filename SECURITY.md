@@ -1,21 +1,14 @@
 # Security policy
 
-## Supported versions
+<!--
+SPDX-FileCopyrightText: 2026 BaseLabs Holdings LLC
+SPDX-License-Identifier: Apache-2.0
+-->
 
-| Version | Security fixes |
-| --- | --- |
-| 1.3.x | supported |
-| Earlier releases | upgrade to 1.3.x |
-
-0.5.0 fixes two verification defects. In 0.1.0 through 0.4.1, a charter in
-which one party held both roles could verify. In 0.4.0 and 0.4.1, a narrowed
-capability profile passed to `verify_acceptance/5`, `verify_termination/5` or
-`verify_receipt/4` was not applied to the context those calls verify again.
-The [changelog](CHANGELOG.md) describes both and how to check results you
-stored under an earlier release.
-
-The [upgrade guide](docs/guides/upgrading-verification-identity.md) lists
-what changed between lines and what to record when you upgrade.
+This policy tells users and researchers how to report vulnerabilities in CAP
+and what to expect after submitting a report. See
+[compatibility](documentation/reference/compatibility.md) for supported
+releases and verification errata.
 
 ## Reporting a vulnerability
 
@@ -68,7 +61,7 @@ In scope: everything in the Hex package.
 Out of scope here:
 
 - What your application does with the facts. CAP verifies and never
-  authorizes; the [security model](docs/guides/security-model.md) lists what
+  authorizes; the [security model](documentation/topics/verification/security-model.md) lists what
   stays with the host.
 - Key custody: CAP never holds a key; the caller signs. Report signer
   issues to
@@ -77,5 +70,5 @@ Out of scope here:
   [charter_agreement_protocol_typescript](https://github.com/baselabs/charter_agreement_protocol_typescript).
 
 The full statement of what CAP proves and never proves is in the
-[security model](docs/guides/security-model.md) and the normative
+[security model](documentation/topics/verification/security-model.md) and the normative
 [security considerations](spec/security-considerations.md).

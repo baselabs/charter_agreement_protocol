@@ -1,7 +1,6 @@
 defmodule CharterAgreementProtocol.Docs.RecipesTest do
   @moduledoc """
-  Runs the Elixir blocks in `docs/guides/recipes.md`, `docs/guides/integration.md`,
-  `docs/guides/error-codes.md` and `docs/guides/upgrading-verification-identity.md`, so a
+  Runs the Elixir blocks in the recipes, integration, error-code, and upgrade pages, so a
   code block on any of them that stops working fails the suite.
 
   The recipes page has one setup section followed by recipes, each under its own `##`
@@ -25,10 +24,10 @@ defmodule CharterAgreementProtocol.Docs.RecipesTest do
   alias CharterAgreementProtocol.{Algorithm, Error, Facts, Limits, ReleaseIdentity}
   alias CharterAgreementProtocol.Capability.Profile
 
-  @recipes_page "docs/guides/recipes.md"
-  @integration_page "docs/guides/integration.md"
-  @errors_page "docs/guides/error-codes.md"
-  @upgrade_page "docs/guides/upgrading-verification-identity.md"
+  @recipes_page "documentation/how-to/recipes.md"
+  @integration_page "documentation/how-to/integration.md"
+  @errors_page "documentation/reference/error-codes.md"
+  @upgrade_page "documentation/how-to/upgrading-verification-identity.md"
 
   @setup "Set up two parties and an accepted charter"
 

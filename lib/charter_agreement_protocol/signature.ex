@@ -1,8 +1,8 @@
 defmodule CharterAgreementProtocol.Signature do
   @moduledoc """
-  CAP never authorizes.
-
   Strict verification boundary for already-framed protocol bytes.
+
+  CAP never authorizes.
 
   Ed25519: before calling OTP crypto, this module requires the exact key and
   signature lengths and strict, canonical encodings of the public key and

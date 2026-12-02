@@ -1,8 +1,8 @@
 defmodule CharterAgreementProtocol.Canonicalization do
   @moduledoc """
-  CAP never authorizes.
-
   RFC 8785 JSON Canonicalization Scheme over the protocol's tagged JSON algebra.
+
+  CAP never authorizes.
 
   Object names sort by unsigned UTF-16 code units, strings use the exact JSON
   control-byte escape grammar, numbers use ECMAScript shortest-round-trip

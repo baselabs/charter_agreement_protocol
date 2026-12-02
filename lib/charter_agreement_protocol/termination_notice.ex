@@ -1,8 +1,8 @@
 defmodule CharterAgreementProtocol.TerminationNotice do
   @moduledoc """
-  CAP never authorizes.
-
   Closed termination-notice codec and evidence verifier.
+
+  CAP never authorizes.
 
   Verification proves one pinned charter party signed a listed termination
   reason and pure effective-time coordinate. It does not read a clock or apply

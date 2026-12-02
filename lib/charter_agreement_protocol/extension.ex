@@ -1,21 +1,21 @@
 defmodule CharterAgreementProtocol.Extension do
   @moduledoc """
-  CAP never authorizes.
-
   Validates the one positional extension envelope against the compiled
   registry, artifact placement, lifecycle state, and digest-bound schemas.
   Unknown optional bodies remain in the artifact and are named as quarantined.
   No facts field holds an extension body, but descriptor and revision facts
   keep the decoded artifact, and with it its bytes and retained bodies.
+
+  CAP never authorizes.
   """
 
   alias CharterAgreementProtocol.{Canonicalization, Digest, Error, ExtensionRegistry, Schema}
 
   defmodule Outcome do
     @moduledoc """
-    CAP never authorizes.
-
     Names-only extension disposition plus verbatim retained bodies; never a credential.
+
+    CAP never authorizes.
     """
     @enforce_keys [
       :critical_extensions,

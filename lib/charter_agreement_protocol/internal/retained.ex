@@ -1,5 +1,5 @@
 defmodule CharterAgreementProtocol.Internal.Retained do
-  @moduledoc "Retained byte extraction for re-verification. CAP never authorizes."
+  @moduledoc false
 
   alias CharterAgreementProtocol.{
     AcceptanceFacts,

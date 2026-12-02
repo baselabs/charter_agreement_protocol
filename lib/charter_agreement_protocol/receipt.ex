@@ -1,8 +1,8 @@
 defmodule CharterAgreementProtocol.Receipt do
   @moduledoc """
-  CAP never authorizes.
-
   Closed Receipt codec and view-relative cross-check verifier.
+
+  CAP never authorizes.
 
   Chain context re-verifies the retained artifact set, verifies the issuing
   party signature, and compares the claimed revision with governance at the

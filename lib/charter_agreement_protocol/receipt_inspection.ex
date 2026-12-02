@@ -1,10 +1,10 @@
 defmodule CharterAgreementProtocol.ReceiptInspection do
   @moduledoc """
-  CAP never authorizes.
-
   Portable evidence returned by `CharterAgreementProtocol.inspect_receipt/4`.
   The signed segments reproduce the entire input compact when joined with
   periods. The comparisons describe the caller's retained grant and chain view.
+
+  CAP never authorizes.
   """
 
   alias CharterAgreementProtocol.{

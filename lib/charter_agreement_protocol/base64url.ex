@@ -1,8 +1,8 @@
 defmodule CharterAgreementProtocol.Base64Url do
   @moduledoc """
-  CAP never authorizes.
-
   Strict unpadded base64url over the RFC 4648 URL-safe alphabet.
+
+  CAP never authorizes.
 
   Decoding rejects padding, non-alphabet bytes, impossible lengths, and
   alternate spellings with non-zero pad bits by decode→re-encode comparison.

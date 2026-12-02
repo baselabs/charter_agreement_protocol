@@ -1,10 +1,10 @@
 defmodule CharterAgreementProtocol.Conformance.Report do
   @moduledoc """
-  CAP never authorizes.
-
   Canonical, corpus-identity-bound conformance report. Agreement requires the
   complete projected result of every case to match the expected result the
   released corpus records for it.
+
+  CAP never authorizes.
   """
 
   alias CharterAgreementProtocol.{Base64Url, Canonicalization, Digest}

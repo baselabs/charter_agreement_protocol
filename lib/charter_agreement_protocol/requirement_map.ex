@@ -1,11 +1,11 @@
 defmodule CharterAgreementProtocol.RequirementMap do
   @moduledoc """
-  CAP never authorizes.
-
   Compiled traceability from stable public requirements to corpus cells,
   architecture tests, and source mutations that a test must catch. This map
   records where the evidence for each requirement lives; it does not change
   any verdict.
+
+  CAP never authorizes.
   """
 
   @entries [

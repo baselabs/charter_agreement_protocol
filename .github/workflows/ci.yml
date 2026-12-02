@@ -206,7 +206,7 @@ jobs:
   # verdict (the same assertions are green on the capable lanes above — the
   # test is substrate-neutral, the evidence is per-substrate). This lane is
   # deliberately always green; it is the evidence-model home for substrate-
-  # only requirements (docs/guides/error-codes.md).
+  # only requirements (documentation/reference/error-codes.md).
   capability-limited:
     timeout-minutes: 5 # Run 42637256629: slowest green 1m40s; under 2.5 minutes, so the 5-minute floor.
     name: Capability-limited substrate

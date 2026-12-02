@@ -1,8 +1,8 @@
 defmodule CharterAgreementProtocol.Chain do
   @moduledoc """
-  CAP never authorizes.
-
   Pure set-level charter verification and view-relative governing computation.
+
+  CAP never authorizes.
 
   Set verification re-verifies every artifact and reports signed conflicts as
   facts. Governing computation uses only verified facts plus a caller-supplied

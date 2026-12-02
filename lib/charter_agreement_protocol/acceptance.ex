@@ -1,9 +1,9 @@
 defmodule CharterAgreementProtocol.Acceptance do
   @moduledoc """
-  CAP never authorizes.
-
   Decode and verify Acceptances, and detect equivocation. An Acceptance is
   one party's signed assent to one revision.
+
+  CAP never authorizes.
 
   Verification proves one party signed exact revision coordinates with a key
   active in the Party Descriptor the claims name. Whether a superseded

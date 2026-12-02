@@ -1,8 +1,8 @@
 defmodule CharterAgreementProtocol.Timestamp do
   @moduledoc """
-  CAP never authorizes.
-
   Pure RFC 3339 UTC timestamp parsing and comparison.
+
+  CAP never authorizes.
 
   Parsing never reads a clock. The protocol narrows RFC 3339 to uppercase `T`
   and a `Z` offset while retaining fractional seconds and leap-second syntax.

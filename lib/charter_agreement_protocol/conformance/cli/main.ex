@@ -1,10 +1,5 @@
 defmodule CharterAgreementProtocol.Conformance.Cli.Main do
-  @moduledoc """
-  The escript entry point for the conformance CLI.
-
-  It never authorizes anything. Call
-  `CharterAgreementProtocol.Conformance.Cli.run/1` from code instead.
-  """
+  @moduledoc false
 
   alias CharterAgreementProtocol.Conformance.Cli
 

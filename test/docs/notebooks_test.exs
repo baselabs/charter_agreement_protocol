@@ -1,6 +1,6 @@
 defmodule CharterAgreementProtocol.Docs.NotebooksTest do
   @moduledoc """
-  Runs each notebook in `docs/notebooks` from top to bottom, so a notebook that stops
+  Runs each notebook in `documentation/tutorials` from top to bottom, so a notebook that stops
   working fails the suite.
 
   The test reads a notebook's Elixir cells in order and points its `Mix.install` at this
@@ -103,7 +103,7 @@ defmodule CharterAgreementProtocol.Docs.NotebooksTest do
   end
 
   defp notebooks do
-    dir = System.get_env("CAP_NOTEBOOKS_DIR", Path.join(@root, "docs/notebooks"))
+    dir = System.get_env("CAP_NOTEBOOKS_DIR", Path.join(@root, "documentation/tutorials"))
     dir |> Path.join("*.livemd") |> Path.wildcard() |> Enum.sort()
   end
 
@@ -143,7 +143,7 @@ defmodule CharterAgreementProtocol.Docs.NotebooksTest do
   end
 
   defp run_guide!(name, signer?) do
-    source = File.read!(Path.join(@root, "docs/guides/#{name}"))
+    source = File.read!(Path.join(@root, "documentation/tutorials/#{name}"))
     [install | rest] = cells(source)
     assert install =~ @hex_dependency
     if signer?, do: assert(install =~ @signer_dependency)

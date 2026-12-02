@@ -1,8 +1,8 @@
 defmodule CharterAgreementProtocol.Schema do
   @moduledoc """
-  CAP never authorizes.
-
   Closed, table-driven validation for protocol-owned artifact definitions.
+
+  CAP never authorizes.
 
   Validation always completes one whole stage before entering the next:
   unknown member, missing required, type, constraint, cardinality, nested, and

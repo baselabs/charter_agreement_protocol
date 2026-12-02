@@ -1,5 +1,5 @@
 defmodule CharterAgreementProtocol.Internal.SigningScope do
-  @moduledoc "Signer scope grammar and matching. CAP never authorizes."
+  @moduledoc false
 
   alias CharterAgreementProtocol.{Error, PartyDescriptor, Schema}
 

@@ -121,7 +121,7 @@ defmodule CharterAgreementProtocol.ArchitectureScan do
             {name, arity} not in info.specs,
             do: {:missing_spec, module, name, arity}
 
-      if missing_stance?(info.doc),
+      if missing_stance?(module, info.doc),
         do: [{:missing_stance, module} | missing_specs],
         else: missing_specs
     end)
@@ -674,7 +674,7 @@ defmodule CharterAgreementProtocol.ArchitectureScan do
 
   defp direct_moduledoc(statements) do
     Enum.find_value(statements, fn
-      {:@, _, [{:moduledoc, _, [doc]}]} -> doc
+      {:@, _, [{:moduledoc, _, [doc]}]} -> {:moduledoc, doc}
       _statement -> nil
     end)
   end
@@ -684,7 +684,15 @@ defmodule CharterAgreementProtocol.ArchitectureScan do
   defp block_statements(other) when is_list(other), do: other
   defp block_statements(other), do: [other]
 
-  defp missing_stance?(doc) do
+  defp missing_stance?(module, {:moduledoc, false}) do
+    case Module.split(module) do
+      ["CharterAgreementProtocol", "Internal" | _] -> false
+      ["CharterAgreementProtocol", "Conformance", "Cli", "Main"] -> false
+      _public_module -> true
+    end
+  end
+
+  defp missing_stance?(_module, {:moduledoc, doc}) do
     case doc_text(doc) do
       text when is_binary(text) ->
         downcased = String.downcase(text)
@@ -694,6 +702,8 @@ defmodule CharterAgreementProtocol.ArchitectureScan do
         true
     end
   end
+
+  defp missing_stance?(_module, nil), do: true
 
   defp doc_text(doc) when is_binary(doc), do: doc
 

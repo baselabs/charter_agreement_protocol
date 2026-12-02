@@ -132,10 +132,10 @@ defmodule CharterAgreementProtocol.ReleaseCandidateGate do
       # The shipped docs' certified-identity tables must carry the live
       # values — a truncated or stale transcription (the 0.3.1 review caught
       # a 42-character index SHA) must fail this gate, not reach consumers.
-      {"docs/guides/conformance.md", index_identity},
-      {"docs/guides/conformance.md", index["corpus_digest"]},
-      {"docs/guides/conformance.md", index["registry_digest"]},
-      {"docs/guides/conformance.md", live_spec_digest()}
+      {"documentation/reference/conformance.md", index_identity},
+      {"documentation/reference/conformance.md", index["corpus_digest"]},
+      {"documentation/reference/conformance.md", index["registry_digest"]},
+      {"documentation/reference/conformance.md", live_spec_digest()}
     ]
 
     Enum.each(pins, fn {path, pin} ->

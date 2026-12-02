@@ -4,7 +4,7 @@ defmodule CharterAgreementProtocol.Architecture.ErrorCodeReferenceTest do
 
   alias CharterAgreementProtocol.Error
 
-  @reference "docs/guides/error-codes.md"
+  @reference "documentation/reference/error-codes.md"
   @row ~r/^\| `:([a-z0-9_]+)` \| (corpus-exercised|test-exercised|declared) \| /
 
   test "the error-code reference tabulates exactly the closed code list" do

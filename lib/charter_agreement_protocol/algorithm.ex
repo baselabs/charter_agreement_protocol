@@ -40,8 +40,8 @@ defmodule CharterAgreementProtocol.Algorithm do
   Revision-8 party descriptors, acceptances (including marked assignor
   acceptances), and termination notices can use either algorithm. Older
   artifacts minted under `EdDSA` keep verifying. The
-  [algorithm name ADR](algorithm-name-agility.md) and the
-  [ML-DSA ADR](ml-dsa-admission.md) record why.
+  [algorithm name ADR](0003-algorithm-name-agility.md) and the
+  [ML-DSA ADR](0004-ml-dsa-admission.md) record why.
 
   ## Examples
 

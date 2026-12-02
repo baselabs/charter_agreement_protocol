@@ -1,8 +1,8 @@
 defmodule CharterAgreementProtocol.Json do
   @moduledoc """
-  CAP never authorizes.
-
   Deterministic JSON decoder producing a closed tagged value algebra.
+
+  CAP never authorizes.
 
   Object order is preserved, duplicate names and trailing non-whitespace are
   rejected, numbers must round-trip an ECMAScript double, and malformed input

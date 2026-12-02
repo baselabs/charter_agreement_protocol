@@ -3,7 +3,7 @@ defmodule CharterAgreementProtocol.Architecture.PublicContractCoverageTest do
 
   alias CharterAgreementProtocol.ArchitectureScan
 
-  test "every explicit production module states the boundary and every public head has a spec" do
+  test "documented modules state the boundary and every public head has a spec" do
     assert ArchitectureScan.public_contract_findings() == []
   end
 
@@ -28,6 +28,24 @@ defmodule CharterAgreementProtocol.Architecture.PublicContractCoverageTest do
     assert {:missing_spec, Example, :decode, 1} in ArchitectureScan.source_contract_findings(
              missing_spec
            )
+  end
+
+  test "only internal modules can hide their module documentation" do
+    source = """
+    defmodule CharterAgreementProtocol.Internal.Example do
+      @moduledoc false
+      def check(value), do: value
+    end
+
+    defmodule CharterAgreementProtocol.Example do
+      @moduledoc false
+    end
+    """
+
+    findings = ArchitectureScan.source_contract_findings(source)
+    assert {:missing_stance, CharterAgreementProtocol.Example} in findings
+    refute {:missing_stance, CharterAgreementProtocol.Internal.Example} in findings
+    assert {:missing_spec, CharterAgreementProtocol.Internal.Example, :check, 1} in findings
   end
 
   test "multiple top-level modules cannot hide behind a file-level block" do

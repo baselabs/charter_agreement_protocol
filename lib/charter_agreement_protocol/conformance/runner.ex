@@ -1,10 +1,10 @@
 defmodule CharterAgreementProtocol.Conformance.Runner do
   @moduledoc """
-  CAP never authorizes.
-
   Pure execution of every case in an integrity-checked conformance corpus.
   Results compare the complete projected fact JSON, not only valid/invalid
   status, so a vacuous implementation cannot report agreement.
+
+  CAP never authorizes.
   """
 
   alias CharterAgreementProtocol.Conformance.Corpus

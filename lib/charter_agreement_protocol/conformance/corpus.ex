@@ -1,8 +1,8 @@
 defmodule CharterAgreementProtocol.Conformance.Corpus do
   @moduledoc """
-  CAP never authorizes.
-
   Pure conformance-corpus integrity loader.
+
+  CAP never authorizes.
 
   `load/1` accepts a `%{relative_path => bytes}` map and performs no I/O. The
   compiled applicability floor, not the index itself, decides which cells are
