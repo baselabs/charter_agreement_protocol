@@ -37,8 +37,7 @@ jobs:
       limited_elixir: ${{ steps.limited.outputs.elixir }}
       limited_otp: ${{ steps.limited.outputs.otp }}
     steps:
-      - &checkout
-        name: Check out source (full history)
+      - name: Check out source (full history)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -84,19 +83,11 @@ jobs:
               print(key + "=" + json.dumps({"include": values}, separators=(",", ":")))
           PYTHON
 
-      - name: Set up BEAM
-        uses: erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124 # v1.24.1
+      - name: Set up and verify BEAM
+        uses: ./.github/actions/setup-beam
         with:
-          elixir-version: ${{ steps.versions.outputs.elixir }}
-          otp-version: ${{ steps.versions.outputs.otp }}
-          version-type: strict
-          install-hex: false
-
-      - name: Refuse BEAM runtime drift
-        env:
-          EXPECTED_ELIXIR: ${{ steps.versions.outputs.elixir }}
-          EXPECTED_OTP: ${{ steps.versions.outputs.otp }}
-        run: scripts/toolchain.sh --installed "elixir=$EXPECTED_ELIXIR" "erlang=$EXPECTED_OTP"
+          elixir: ${{ steps.versions.outputs.elixir }}
+          otp: ${{ steps.versions.outputs.otp }}
 
       - name: Set up Go
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
@@ -109,14 +100,8 @@ jobs:
           EXPECTED_GO: ${{ steps.versions.outputs.golang }}
         run: scripts/toolchain.sh --installed "golang=$EXPECTED_GO"
 
-      - &hex
-        name: Install the Hex client pinned by the release action
-        working-directory: ${{ runner.temp }}
-        run: |
-          version="$(curl -fsSL 'https://raw.githubusercontent.com/baselabs/.github/654fcd0ef63daf8e3f79dfeb4ca900adffd0d4e2/.github/actions/hex-publish/hex-version')"
-          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
-          test ! -e mix.exs
-          mix local.hex "$version" --force
+      - name: Install the Hex client pinned by the release action
+        uses: ./.github/actions/install-hex
 
       - name: Check format, package declaration, dependencies, workflows and history
         run: mix gate
@@ -146,42 +131,24 @@ jobs:
     env:
       MIX_ENV: test
     steps:
-      - *checkout
-      - &node
-        name: Set up Node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - name: Check out source (full history)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          node-version: ${{ matrix.node }}
-          package-manager-cache: false
-      - &node_drift
-        name: Refuse Node runtime drift
-        env:
-          EXPECTED_NODE: ${{ matrix.node }}
-        run: scripts/toolchain.sh --installed "nodejs=$EXPECTED_NODE"
-      - &beam
-        name: Set up BEAM
-        uses: erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124 # v1.24.1
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Set up and verify Node
+        uses: ./.github/actions/setup-node
         with:
-          elixir-version: ${{ matrix.elixir }}
-          otp-version: ${{ matrix.otp }}
-          version-type: strict
-          install-hex: false
-      - &beam_drift
-        name: Refuse BEAM runtime drift
-        env:
-          EXPECTED_ELIXIR: ${{ matrix.elixir }}
-          EXPECTED_OTP: ${{ matrix.otp }}
-        run: scripts/toolchain.sh --installed "elixir=$EXPECTED_ELIXIR" "erlang=$EXPECTED_OTP"
-      - *hex
-      - &dependencies
-        name: Download checked dependency sources
-        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+          node: ${{ matrix.node }}
+      - name: Set up and verify BEAM
+        uses: ./.github/actions/setup-beam
         with:
-          name: checked-dependencies
-          path: ${{ runner.temp }}
-      - &unpack_dependencies
-        name: Restore checked dependency sources
-        run: tar -xf "$RUNNER_TEMP/dependencies.tar"
+          elixir: ${{ matrix.elixir }}
+          otp: ${{ matrix.otp }}
+      - name: Install the Hex client pinned by the release action
+        uses: ./.github/actions/install-hex
+      - name: Restore checked dependency sources
+        uses: ./.github/actions/restore-checked-dependencies
 
       - name: Compile and materialize the pinned verifier
         run: mix proof.setup
@@ -210,21 +177,26 @@ jobs:
     outputs:
       quality_matrix: ${{ needs.gate.outputs.quality_matrix }}
     steps:
-      - *checkout
-      - *node
-      - *node_drift
-      - *beam
-      - *beam_drift
-      - *hex
-      - &download_build
-        name: Download the lane build
-        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+      - name: Check out source (full history)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          name: proof-build-${{ matrix.name }}
-          path: ${{ runner.temp }}
-      - &unpack_build
-        name: Restore the lane build
-        run: tar -xf "$RUNNER_TEMP/build.tar"
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Set up and verify Node
+        uses: ./.github/actions/setup-node
+        with:
+          node: ${{ matrix.node }}
+      - name: Set up and verify BEAM
+        uses: ./.github/actions/setup-beam
+        with:
+          elixir: ${{ matrix.elixir }}
+          otp: ${{ matrix.otp }}
+      - name: Install the Hex client pinned by the release action
+        uses: ./.github/actions/install-hex
+      - name: Restore the lane build
+        uses: ./.github/actions/restore-lane-build
+        with:
+          artifact: proof-build-${{ matrix.name }}
 
       - name: Run ExUnit and export coverage
         env:
@@ -250,12 +222,22 @@ jobs:
       max-parallel: 2
       matrix: ${{ fromJSON(needs.test.outputs.quality_matrix) }}
     steps:
-      - *checkout
-      - *beam
-      - *beam_drift
-      - *hex
-      - *download_build
-      - *unpack_build
+      - name: Check out source (full history)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Set up and verify BEAM
+        uses: ./.github/actions/setup-beam
+        with:
+          elixir: ${{ matrix.elixir }}
+          otp: ${{ matrix.otp }}
+      - name: Install the Hex client pinned by the release action
+        uses: ./.github/actions/install-hex
+      - name: Restore the lane build
+        uses: ./.github/actions/restore-lane-build
+        with:
+          artifact: proof-build-${{ matrix.name }}
 
       - name: Download coverage data
         uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
@@ -294,14 +276,26 @@ jobs:
     env:
       MIX_ENV: test
     steps:
-      - *checkout
-      - *node
-      - *node_drift
-      - *beam
-      - *beam_drift
-      - *hex
-      - *download_build
-      - *unpack_build
+      - name: Check out source (full history)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Set up and verify Node
+        uses: ./.github/actions/setup-node
+        with:
+          node: ${{ matrix.node }}
+      - name: Set up and verify BEAM
+        uses: ./.github/actions/setup-beam
+        with:
+          elixir: ${{ matrix.elixir }}
+          otp: ${{ matrix.otp }}
+      - name: Install the Hex client pinned by the release action
+        uses: ./.github/actions/install-hex
+      - name: Restore the lane build
+        uses: ./.github/actions/restore-lane-build
+        with:
+          artifact: proof-build-${{ matrix.name }}
 
       - name: Run conformance, analysis and release proofs
         run: mix proof.check
@@ -354,14 +348,26 @@ jobs:
     env:
       MIX_ENV: test
     steps:
-      - *checkout
-      - *node
-      - *node_drift
-      - *beam
-      - *beam_drift
-      - *hex
-      - *download_build
-      - *unpack_build
+      - name: Check out source (full history)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Set up and verify Node
+        uses: ./.github/actions/setup-node
+        with:
+          node: ${{ matrix.node }}
+      - name: Set up and verify BEAM
+        uses: ./.github/actions/setup-beam
+        with:
+          elixir: ${{ matrix.elixir }}
+          otp: ${{ matrix.otp }}
+      - name: Install the Hex client pinned by the release action
+        uses: ./.github/actions/install-hex
+      - name: Restore the lane build
+        uses: ./.github/actions/restore-lane-build
+        with:
+          artifact: proof-build-${{ matrix.name }}
 
       - name: Run the mutation shard
         env:
@@ -387,23 +393,16 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Set up BEAM
-        uses: erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124 # v1.24.1
+      - name: Set up and verify BEAM
+        uses: ./.github/actions/setup-beam
         with:
-          elixir-version: ${{ needs.gate.outputs.limited_elixir }}
-          otp-version: ${{ needs.gate.outputs.limited_otp }}
-          version-type: strict
-          install-hex: false
+          elixir: ${{ needs.gate.outputs.limited_elixir }}
+          otp: ${{ needs.gate.outputs.limited_otp }}
 
-      - name: Refuse BEAM runtime drift
-        env:
-          EXPECTED_ELIXIR: ${{ needs.gate.outputs.limited_elixir }}
-          EXPECTED_OTP: ${{ needs.gate.outputs.limited_otp }}
-        run: scripts/toolchain.sh --installed "elixir=$EXPECTED_ELIXIR" "erlang=$EXPECTED_OTP"
-
-      - *hex
-      - *dependencies
-      - *unpack_dependencies
+      - name: Install the Hex client pinned by the release action
+        uses: ./.github/actions/install-hex
+      - name: Restore checked dependency sources
+        uses: ./.github/actions/restore-checked-dependencies
 
       - name: Report runtime capabilities
         run: |

@@ -1,0 +1,17 @@
+name: Restore the lane build
+description: Download and unpack the compiled build for the selected lane.
+inputs:
+  artifact:
+    description: Name of the build artifact for the selected lane.
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Download the lane build
+      uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+      with:
+        name: ${{ inputs.artifact }}
+        path: ${{ runner.temp }}
+    - name: Restore the lane build
+      shell: bash
+      run: tar -xf "$RUNNER_TEMP/build.tar"

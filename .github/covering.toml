@@ -3,6 +3,7 @@
 
 gate = ["python3 scripts/covering_parity.py check", "mix gate"]
 
+# Includes external actions called by the gate's local composite actions.
 setup = ["actions/checkout", "erlef/setup-beam", "actions/setup-go", "actions/upload-artifact"]
 
 [[ignore_env]]
@@ -42,7 +43,7 @@ reason = "Compares the runner's installed Go with a value passed from step outpu
 [[ci_only]]
 job = "gate"
 step = "Install the Hex client pinned by the release action"
-reason = "Installs the release action's pinned Hex client into the runner's temporary directory."
+reason = "Runs the pinned Hex installer from the hosted runner's temporary directory."
 
 [[ci_only]]
 job = "gate"

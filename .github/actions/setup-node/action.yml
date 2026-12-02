@@ -1,0 +1,19 @@
+name: Set up and verify Node
+description: Install Node and verify it matches the declared runtime.
+inputs:
+  node:
+    description: Node version from the qualification matrix.
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Set up Node
+      uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      with:
+        node-version: ${{ inputs.node }}
+        package-manager-cache: false
+    - name: Refuse Node runtime drift
+      env:
+        EXPECTED_NODE: ${{ inputs.node }}
+      shell: bash
+      run: scripts/toolchain.sh --installed "nodejs=$EXPECTED_NODE"
