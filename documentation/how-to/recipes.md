@@ -226,6 +226,9 @@ keys are legal only from protocol revision 3. See
 The issuing party recorded one action under the charter and binds it to the
 revision that governed it.
 
+Pass verified chain facts to `prepare_signing/5`. The receipt must name an
+accepted revision in that view.
+
 ```elixir
 receipt_claims = %{
   "protocol_revision" => 2,
@@ -670,8 +673,10 @@ exit_status = CharterAgreementProtocol.Conformance.Cli.run(["--corpus", corpus])
 
 `run/1` prints the JSON report and returns `0` when every case agrees, `1`
 when any case disagrees or the corpus fails to load, and `2` for bad
-arguments. From a shell in your project, pass the status to the process exit
-code with `System.halt/1`:
+arguments. When cases disagree, the report gives each case ID and its
+expected and actual results.
+
+From a shell in your project, pass the status to `System.halt/1`.
 
 ```console
 $ mix run -e 'System.halt(CharterAgreementProtocol.Conformance.Cli.run(["--corpus", Application.app_dir(:charter_agreement_protocol, "priv/conformance")]))'
