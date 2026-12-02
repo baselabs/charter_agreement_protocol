@@ -218,7 +218,8 @@ defmodule CharterAgreementProtocol.Internal.Retained do
     Map.keys(chain) == Map.keys(%DescriptorChain{topology: :linear, descriptors: []}) and
       chain.topology in [:linear, :forked] and list?(chain.descriptors) and
       Enum.all?(chain.descriptors, &descriptor_facts_shape?/1) and
-      (is_nil(chain.fork_evidence) or is_struct(chain.fork_evidence, ForkEvidence))
+      (is_nil(chain.fork_evidence) or is_struct(chain.fork_evidence, ForkEvidence)) and
+      optional_binary?(chain.fork_point)
   end
 
   defp chain_shape?(_other), do: false
