@@ -127,14 +127,20 @@ defmodule CharterAgreementProtocol.TerminationNotice do
           {:ok, TerminationFacts.t()} | {:error, Error.t()}
   @spec verify(term(), CharterRevision.t(), DescriptorChain.t(), Limits.t(), Profile.t()) ::
           {:ok, TerminationFacts.t()} | {:error, Error.t()}
-  def verify(compact, revision, chain, limits, profile \\ Profile.full())
+  @spec verify(term(), CharterRevision.t(), DescriptorChain.t(), Limits.t(), Profile.t(), keyword()) ::
+          {:ok, TerminationFacts.t()} | {:error, Error.t()}
+  def verify(compact, revision, chain, limits, profile \\ Profile.full(), options \\ [])
+
+  def verify(compact, revision, chain, limits, options, []) when is_list(options),
+    do: verify(compact, revision, chain, limits, Profile.full(), options)
 
   def verify(
         compact,
         %CharterRevision{} = supplied_revision,
         %DescriptorChain{} = supplied_chain,
         %Limits{} = limits,
-        profile
+        profile,
+        options
       ) do
     cond do
       not Limits.valid?(limits) ->
@@ -144,11 +150,15 @@ defmodule CharterAgreementProtocol.TerminationNotice do
         {:error, Error.new(:invalid_profile, ["profile"])}
 
       true ->
-        do_verify(compact, supplied_revision, supplied_chain, limits, profile)
+        with {:ok, observed_at} <- Timestamp.observation(options),
+             {:ok, facts} <- do_verify(compact, supplied_revision, supplied_chain, limits, profile) do
+          ordering = Timestamp.issuer_time_ordering(facts.effective_at, observed_at)
+          {:ok, %{facts | issuer_time_ordering: ordering}}
+        end
     end
   end
 
-  def verify(_compact, _revision, _chain, %Limits{} = limits, profile) do
+  def verify(_compact, _revision, _chain, %Limits{} = limits, profile, _options) do
     cond do
       not Limits.valid?(limits) -> invalid_limits()
       not Profile.valid?(profile) -> {:error, Error.new(:invalid_profile, ["profile"])}
@@ -156,7 +166,7 @@ defmodule CharterAgreementProtocol.TerminationNotice do
     end
   end
 
-  def verify(_compact, _revision, _chain, _limits, _profile), do: invalid_type()
+  def verify(_compact, _revision, _chain, _limits, _profile, _options), do: invalid_type()
 
   @doc false
   @spec verify_verified(term(), CharterRevision.t(), DescriptorChain.t(), Limits.t()) ::
@@ -413,6 +423,7 @@ defmodule CharterAgreementProtocol.TerminationNotice do
       Facts.build(TerminationFacts, %{
         termination: termination,
         termination_digest: digest(termination),
+        envelope_digest: CompactJws.envelope_digest(termination.envelope),
         protocol_revision: termination.protocol_revision,
         alg: termination.envelope.alg,
         charter_id: termination.charter_id,

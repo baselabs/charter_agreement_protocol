@@ -10,6 +10,7 @@ defmodule CharterAgreementProtocol.AcceptanceFacts do
 
   ## Fields
 
+  - `envelope_digest`: the digest of the exact compact JWS bytes.
   - `acceptance`: the decoded `CharterAgreementProtocol.Acceptance`.
   - `acceptance_digest`: the Acceptance's content digest.
   - `charter_id`: the charter id the Acceptance claims.
@@ -56,6 +57,7 @@ defmodule CharterAgreementProtocol.AcceptanceFacts do
   @enforce_keys [
     :acceptance,
     :acceptance_digest,
+    :envelope_digest,
     :charter_id,
     :revision_number,
     :revision_digest,
@@ -81,6 +83,7 @@ defmodule CharterAgreementProtocol.AcceptanceFacts do
   @type t :: %__MODULE__{
           acceptance: Acceptance.t(),
           acceptance_digest: binary(),
+          envelope_digest: binary(),
           charter_id: binary(),
           revision_number: pos_integer(),
           revision_digest: binary(),
@@ -94,7 +97,8 @@ defmodule CharterAgreementProtocol.AcceptanceFacts do
           signer_thumbprint: binary() | nil,
           credit: :not_evaluated | :not_required | :uncredited,
           credit_reason:
-            :arbiter_not_counted | :role_outside_quorum | :signer_outside_scope | nil,
+            :descriptor_contested
+            | :arbiter_not_counted | :role_outside_quorum | :signer_outside_scope | nil,
           not_verified: [atom()],
           protocol_revision: pos_integer() | nil,
           alg: binary() | nil

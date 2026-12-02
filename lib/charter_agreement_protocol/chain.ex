@@ -19,6 +19,7 @@ defmodule CharterAgreementProtocol.Chain do
     CharterRevision,
     CompactJws,
     DescriptorChain,
+    Digest,
     Error,
     Facts,
     ForkEvidence,
@@ -37,18 +38,28 @@ defmodule CharterAgreementProtocol.Chain do
           {:ok, ChainFacts.t()} | {:error, Error.t()}
   @spec verify(term(), term(), term(), term(), Limits.t(), Profile.t()) ::
           {:ok, ChainFacts.t()} | {:error, Error.t()}
+  @spec verify(term(), term(), term(), term(), Limits.t(), Profile.t(), keyword()) ::
+          {:ok, ChainFacts.t()} | {:error, Error.t()}
+  def verify(revisions, acceptances, descriptors, terminations, limits, profile \\ Profile.full(), options \\ [])
+
+  def verify(revisions, acceptances, descriptors, terminations, limits, options, [])
+      when is_list(options),
+      do: verify(revisions, acceptances, descriptors, terminations, limits, Profile.full(), options)
+
   def verify(
         revisions,
         acceptances,
         descriptors,
         terminations,
         %Limits{} = limits,
-        %Profile{} = profile
+        %Profile{} = profile,
+        options
       )
       when is_list(revisions) and is_list(acceptances) and is_list(descriptors) and
              is_list(terminations) do
     with true <- Limits.valid?(limits),
          true <- Profile.valid?(profile),
+         {:ok, expectations} <- expectations(options),
          :ok <- bounded_input([revisions, acceptances, descriptors, terminations], limits),
          {:ok, descriptor_chains} <- verify_descriptor_chains(descriptors, limits, profile),
          {:ok, indexed_revisions, revision_index, charter_id} <-
@@ -61,14 +72,17 @@ defmodule CharterAgreementProtocol.Chain do
            build_revision_facts(indexed_revisions, acceptance_facts),
          :ok <- signed_supersession_targets(revision_facts),
          {:ok, termination_facts} <-
-           verify_terminations(terminations, revision_index, descriptor_chains, limits, profile) do
-      build_facts(
-        charter_id,
-        revision_facts,
-        acceptance_facts,
-        descriptor_chains,
-        termination_facts
-      )
+           verify_terminations(terminations, revision_index, descriptor_chains, limits, profile),
+         {:ok, facts} <-
+           build_facts(
+             charter_id,
+             revision_facts,
+             acceptance_facts,
+             descriptor_chains,
+             termination_facts
+           ),
+         :ok <- check_expectations(facts, expectations) do
+      {:ok, facts}
     else
       false ->
         if Limits.valid?(limits),
@@ -86,7 +100,8 @@ defmodule CharterAgreementProtocol.Chain do
         _descriptors,
         _terminations,
         %Limits{} = limits,
-        %Profile{} = profile
+        %Profile{} = profile,
+        _options
       ) do
     cond do
       not Limits.valid?(limits) -> invalid_limits()
@@ -95,14 +110,62 @@ defmodule CharterAgreementProtocol.Chain do
     end
   end
 
-  def verify(_revisions, _acceptances, _descriptors, _terminations, _limits, _profile),
+  def verify(_revisions, _acceptances, _descriptors, _terminations, _limits, _profile, _options),
     do: invalid_type()
 
-  def verify(revisions, acceptances, descriptors, terminations, %Limits{} = limits) do
-    verify(revisions, acceptances, descriptors, terminations, limits, Profile.full())
+  defp expectations([]), do: {:ok, []}
+
+  defp expectations(expect: pins) do
+    if Keyword.keyword?(pins) and Keyword.keys(pins) == Enum.uniq(Keyword.keys(pins)) and
+         Enum.all?(pins, &valid_expectation?/1) do
+      {:ok, pins}
+    else
+      {:error, Error.new(:invalid_type, ["expect"])}
+    end
   end
 
-  def verify(_revisions, _acceptances, _descriptors, _terminations, _limits), do: invalid_type()
+  defp expectations(_other), do: {:error, Error.new(:invalid_type, ["options"])}
+
+  defp valid_expectation?({:head_digest, digest}), do: match?({:ok, _}, Digest.from_tagged(digest))
+
+  defp valid_expectation?({:min_revision_number, number}),
+    do: is_integer(number) and number in 1..9_007_199_254_740_991
+
+  defp valid_expectation?(_pin), do: false
+
+  defp check_expectations(_facts, []), do: :ok
+
+  defp check_expectations(facts, expectations) do
+    accepted = accepted_revisions(facts.revision_facts)
+
+    with :ok <- check_head(facts, accepted, Keyword.get(expectations, :head_digest)) do
+      check_minimum(accepted, Keyword.get(expectations, :min_revision_number))
+    end
+  end
+
+  defp check_head(_facts, _accepted, nil), do: :ok
+
+  defp check_head(%{chain_topology: :linear} = facts, accepted, expected) do
+    superseded = MapSet.new(facts.superseded_revision_digests)
+    active = Enum.reject(accepted, &MapSet.member?(superseded, &1.revision_digest))
+
+    case Enum.max_by(active, & &1.revision_number, fn -> nil end) do
+      %{revision_digest: ^expected} -> :ok
+      _other -> head_mismatch()
+    end
+  end
+
+  defp check_head(_facts, _accepted, _expected), do: head_mismatch()
+
+  defp check_minimum(_accepted, nil), do: :ok
+
+  defp check_minimum(accepted, minimum) do
+    if Enum.any?(accepted, &(&1.revision_number >= minimum)),
+      do: :ok,
+      else: {:error, Error.new(:chain_revision_below_minimum, ["expect", "min_revision_number"])}
+  end
+
+  defp head_mismatch, do: {:error, Error.new(:chain_head_mismatch, ["expect", "head_digest"])}
 
   @doc false
   @spec verify_set(term(), Limits.t(), Profile.t()) :: {:ok, ChainFacts.t()} | {:error, Error.t()}
@@ -228,7 +291,7 @@ defmodule CharterAgreementProtocol.Chain do
   defp decode_descriptors(compacts, limits) do
     compacts
     |> Enum.map(fn compact ->
-      case PartyDescriptor.decode(compact, limits) do
+      case PartyDescriptor.decode_structure(compact, limits) do
         {:ok, descriptor} -> {:ok, {compact, descriptor}}
         {:error, %Error{} = error} -> {:error, error}
       end
@@ -538,7 +601,8 @@ defmodule CharterAgreementProtocol.Chain do
 
   defp credit(facts, revision, predecessor) do
     reason =
-      Quorum.participation_reason(facts.acceptance, revision, predecessor) ||
+      facts.credit_reason ||
+        Quorum.participation_reason(facts.acceptance, revision, predecessor) ||
         if(facts.scope_status == :outside, do: :signer_outside_scope)
 
     if reason,
@@ -549,7 +613,7 @@ defmodule CharterAgreementProtocol.Chain do
   # Every candidate party supplies ordinary assignment assent. Quorum rules
   # still select the eligible roles, and scope applies to both calculations.
   defp countable?(facts, revision) do
-    facts.scope_status != :outside and
+    facts.credit_reason != :descriptor_contested and facts.scope_status != :outside and
       (facts.credit != :uncredited or
          (revision.party_replacements != [] and facts.acceptance.replacement_role == nil))
   end
@@ -613,6 +677,7 @@ defmodule CharterAgreementProtocol.Chain do
     Facts.build(ChainFacts, %{
       charter_id: charter_id,
       chain_topology: topology,
+      descriptor_topology: if(descriptor_evidence == [], do: :linear, else: :forked),
       revision_facts: sort_revisions(revision_facts),
       accepted_revision_digests: accepted |> Enum.map(& &1.revision_digest) |> Enum.sort(),
       acceptance_facts: Enum.sort_by(acceptance_facts, & &1.acceptance_digest),

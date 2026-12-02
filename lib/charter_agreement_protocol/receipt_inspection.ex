@@ -10,6 +10,7 @@ defmodule CharterAgreementProtocol.ReceiptInspection do
   alias CharterAgreementProtocol.{
     Chain,
     ChainFacts,
+    CompactJws,
     Digest,
     Error,
     Facts,
@@ -32,7 +33,8 @@ defmodule CharterAgreementProtocol.ReceiptInspection do
             signature_segment: binary(),
             protected_segment_digest: binary(),
             payload_segment_digest: binary(),
-            receipt_digest: binary()
+            receipt_digest: binary(),
+            envelope_digest: binary()
           },
           claims: %{required(binary()) => json_value()},
           provenance: %{
@@ -106,7 +108,8 @@ defmodule CharterAgreementProtocol.ReceiptInspection do
       signature_segment: signature,
       protected_segment_digest: protected |> Digest.of() |> Digest.to_tagged(),
       payload_segment_digest: payload |> Digest.of() |> Digest.to_tagged(),
-      receipt_digest: Receipt.digest(receipt)
+      receipt_digest: Receipt.digest(receipt),
+      envelope_digest: CompactJws.envelope_digest(receipt.envelope)
     }
   end
 

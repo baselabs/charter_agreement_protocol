@@ -19,6 +19,7 @@ defmodule CharterAgreementProtocol.ChainFacts do
     quorum, assignment assent, and predecessor rules are met.
   - `acceptance_facts`: one `CharterAgreementProtocol.AcceptanceFacts` per
     supplied Acceptance, sorted by Acceptance digest.
+  - `descriptor_topology`: whether any party descriptor history is forked.
   - `descriptor_chains`: one `CharterAgreementProtocol.DescriptorChain` per
     party, sorted by party id.
   - `termination_facts`: one `CharterAgreementProtocol.TerminationFacts` per
@@ -73,6 +74,7 @@ defmodule CharterAgreementProtocol.ChainFacts do
   defstruct [
     :charter_id,
     chain_topology: :linear,
+    descriptor_topology: :linear,
     revision_facts: [],
     accepted_revision_digests: [],
     acceptance_facts: [],
@@ -87,6 +89,7 @@ defmodule CharterAgreementProtocol.ChainFacts do
   @type t :: %__MODULE__{
           charter_id: nil | binary(),
           chain_topology: :linear | :forked,
+          descriptor_topology: :linear | :forked,
           revision_facts: [RevisionFacts.t()],
           accepted_revision_digests: [binary()],
           acceptance_facts: [AcceptanceFacts.t()],

@@ -2,11 +2,9 @@ defmodule CharterAgreementProtocol.SigningPlan do
   @moduledoc """
   A checked input for external signing. CAP never authorizes and never signs.
 
-  Sign `signing_input.message`, then pass this record and the raw signature
-  to `CharterAgreementProtocol.finish_signing/2`. `key` is `:matched` when
-  the snapshot matches a resolved descriptor key, or `:unnamed` for a
-  receipt checked against a bare legacy revision. A revision-8 charter
-  requires chain context for receipt preparation.
+  Sign `request.transcript`, then pass this record and the raw signature to
+  `CharterAgreementProtocol.finish_signing/2`. The caller's public key
+  snapshot must match a resolved descriptor key.
 
   Keep the returned record unchanged. Finishing repeats preparation from
   the retained request and refuses a plan that does not match.
@@ -32,22 +30,23 @@ defmodule CharterAgreementProtocol.SigningPlan do
     Receipt,
     Signature,
     SigningInput,
+    SigningRequest,
     TerminationNotice
   }
 
   @enforce_keys [:signing_input, :key, :public_key, :verify_with, :limits, :profile]
-  defstruct @enforce_keys ++ [:preparation]
+  defstruct @enforce_keys ++ [:request, :preparation]
 
   @type t :: %__MODULE__{
           signing_input: SigningInput.t(),
-          key: :matched | :unnamed,
+          request: SigningRequest.t(),
+          key: :matched,
           public_key: binary(),
           verify_with:
             nil
             | DescriptorFacts.t()
             | {CharterRevision.t(), CharterAgreementProtocol.DescriptorChain.t()}
-            | ChainFacts.t()
-            | CharterRevision.t(),
+            | ChainFacts.t(),
           limits: Limits.t(),
           profile: Profile.t(),
           preparation: {SigningInput.kind(), map(), term(), Limits.t(), Profile.t()}
@@ -71,6 +70,7 @@ defmodule CharterAgreementProtocol.SigningPlan do
       {:ok,
        %__MODULE__{
          signing_input: signing_input,
+         request: request(signing_input, artifact),
          key: key,
          public_key: public_key,
          verify_with: prepared.verify_with,
@@ -116,7 +116,8 @@ defmodule CharterAgreementProtocol.SigningPlan do
        do: :ok
 
   defp context_type(:receipt, %ChainFacts{}), do: :ok
-  defp context_type(:receipt, %CharterRevision{}), do: :ok
+  defp context_type(:receipt, %CharterRevision{}),
+    do: {:error, Error.new(:signing_refused, ["signing_input", "context"])}
   defp context_type(_kind, _context), do: invalid_type()
 
   defp build(kind, %{"public_key" => public_key} = input, limits) do
@@ -162,14 +163,25 @@ defmodule CharterAgreementProtocol.SigningPlan do
   defp check_scope(:receipt, %{scope: scope}), do: SigningScope.refuse(scope.scope_status)
   defp check_scope(_kind, _prepared), do: :ok
 
-  defp membership(:unnamed, _public_key, _alg), do: {:ok, :unnamed}
-
   defp membership(keys, public_key, alg) do
     %{key_algorithm: key_algorithm} = Algorithm.row_for(alg)
 
     if Enum.any?(keys, &(candidate(&1) == {public_key, key_algorithm})),
       do: {:ok, :matched},
       else: {:error, Error.new(:signing_key_mismatch, ["signing_input", "public_key"])}
+  end
+
+  defp request(input, artifact) do
+    purpose = if input.kind == :party_descriptor, do: :descriptor_continuity, else: input.kind
+
+    %SigningRequest{
+      purpose: purpose,
+      kind: SigningInput.artifact_kind(input.kind),
+      protocol_revision: artifact.protocol_revision,
+      kid: artifact.envelope.kid,
+      alg: input.alg,
+      transcript: input.message
+    }
   end
 
   defp candidate({public_key, algorithm}), do: {public_key, algorithm}

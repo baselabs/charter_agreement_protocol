@@ -75,9 +75,9 @@ defmodule CharterAgreementProtocol do
   4. Verify the result before you use it.
 
   Legacy claims use `protocol_revision` 2 for `"Ed25519"` (the default) or
-  3 for `"ML-DSA-65"`. Revision-8 party descriptors, acceptances (including
-  marked assignor acceptances), and termination notices can use either algorithm.
-  Receipts use the legacy emission pairs.
+  3 for ML-DSA-65 or ML-DSA-87. Revision-8 descriptors, acceptances, and
+  termination notices use any issuance-eligible algorithm. Revision-9
+  descriptors also require one possession proof per active key.
 
   ## Limits, profiles and errors
 
@@ -114,6 +114,7 @@ defmodule CharterAgreementProtocol do
     ReceiptFacts,
     ReceiptInspection,
     SigningInput,
+    SigningRequest,
     TerminationFacts,
     TerminationNotice
   }
@@ -125,8 +126,8 @@ defmodule CharterAgreementProtocol do
 
   `compact` is the descriptor's compact JWS string (`typ` `"cap+party"`).
   The bytes must be canonical and within `limits`. This checks the
-  descriptor's shape, keys and extensions, not its signature: use
-  `verify_descriptor/3` for that.
+  descriptor's claims and any possession proofs. Use `verify_descriptor/3`
+  to authenticate its outer signature and continuity.
 
   Returns `{:ok, %CharterAgreementProtocol.PartyDescriptor{}}` or a typed
   error.
@@ -204,7 +205,7 @@ defmodule CharterAgreementProtocol do
   """
   @spec verify_descriptor(term(), nil | DescriptorFacts.t(), Limits.t()) ::
           {:ok, DescriptorFacts.t()} | {:error, CharterAgreementProtocol.Error.t()}
-  @spec verify_descriptor(term(), nil | DescriptorFacts.t(), Limits.t(), Profile.t()) ::
+  @spec verify_descriptor(term(), nil | DescriptorFacts.t(), Limits.t(), Profile.t() | keyword()) ::
           {:ok, DescriptorFacts.t()} | {:error, CharterAgreementProtocol.Error.t()}
   defdelegate verify_descriptor(compact, predecessor, limits), to: PartyDescriptor, as: :verify
 
@@ -227,9 +228,16 @@ defmodule CharterAgreementProtocol do
       iex> CharterAgreementProtocol.verify_descriptor(hd(set["descriptors"]), nil, limits, profile)
       {:error, %CharterAgreementProtocol.Error{code: :algorithm_outside_profile, subject: ["compact_jws", "alg"], detail: nil}}
   """
-  @spec verify_descriptor(term(), nil | DescriptorFacts.t(), Limits.t(), Profile.t()) ::
+  @spec verify_descriptor(term(), nil | DescriptorFacts.t(), Limits.t(), Profile.t() | keyword()) ::
           {:ok, DescriptorFacts.t()} | {:error, CharterAgreementProtocol.Error.t()}
   defdelegate verify_descriptor(compact, predecessor, limits, profile),
+    to: PartyDescriptor,
+    as: :verify
+
+  @doc "Verify one descriptor under a profile and check a retained descriptor checkpoint."
+  @spec verify_descriptor(term(), nil | DescriptorFacts.t(), Limits.t(), Profile.t(), keyword()) ::
+          {:ok, DescriptorFacts.t()} | {:error, Error.t()}
+  defdelegate verify_descriptor(compact, predecessor, limits, profile, options),
     to: PartyDescriptor,
     as: :verify
 
@@ -255,10 +263,12 @@ defmodule CharterAgreementProtocol do
   @doc "Verify a publication from genesis through its named current and next descriptors."
   @spec verify_descriptor_publication(term(), Limits.t()) ::
           {:ok, DescriptorPublicationFacts.t()} | {:error, CharterAgreementProtocol.Error.t()}
-  @spec verify_descriptor_publication(term(), Limits.t(), Profile.t()) ::
+  @spec verify_descriptor_publication(term(), Limits.t(), Profile.t() | keyword()) ::
           {:ok, DescriptorPublicationFacts.t()} | {:error, CharterAgreementProtocol.Error.t()}
-  def verify_descriptor_publication(bytes, limits, profile \\ Profile.full()),
-    do: DescriptorPublication.verify(bytes, limits, profile)
+  @spec verify_descriptor_publication(term(), Limits.t(), Profile.t(), keyword()) ::
+          {:ok, DescriptorPublicationFacts.t()} | {:error, Error.t()}
+  def verify_descriptor_publication(bytes, limits, profile \\ Profile.full(), options \\ []),
+    do: DescriptorPublication.verify(bytes, limits, profile, options)
 
   @doc "Hash publication bytes using the publication content domain."
   @spec descriptor_publication_digest(binary()) :: binary()
@@ -295,7 +305,7 @@ defmodule CharterAgreementProtocol do
   """
   @spec verify_descriptor_chain(term(), Limits.t()) ::
           {:ok, DescriptorChain.t()} | {:error, CharterAgreementProtocol.Error.t()}
-  @spec verify_descriptor_chain(term(), Limits.t(), Profile.t()) ::
+  @spec verify_descriptor_chain(term(), Limits.t(), Profile.t() | keyword()) ::
           {:ok, DescriptorChain.t()} | {:error, CharterAgreementProtocol.Error.t()}
   defdelegate verify_descriptor_chain(compacts, limits), to: DescriptorChain, as: :verify
 
@@ -317,9 +327,16 @@ defmodule CharterAgreementProtocol do
       iex> chain.topology
       :linear
   """
-  @spec verify_descriptor_chain(term(), Limits.t(), Profile.t()) ::
+  @spec verify_descriptor_chain(term(), Limits.t(), Profile.t() | keyword()) ::
           {:ok, DescriptorChain.t()} | {:error, CharterAgreementProtocol.Error.t()}
   defdelegate verify_descriptor_chain(compacts, limits, profile),
+    to: DescriptorChain,
+    as: :verify
+
+  @doc "Verify a descriptor view under a profile and check a retained descriptor checkpoint."
+  @spec verify_descriptor_chain(term(), Limits.t(), Profile.t(), keyword()) ::
+          {:ok, DescriptorChain.t()} | {:error, Error.t()}
+  defdelegate verify_descriptor_chain(compacts, limits, profile, options),
     to: DescriptorChain,
     as: :verify
 
@@ -514,7 +531,7 @@ defmodule CharterAgreementProtocol do
           CharterRevision.t(),
           DescriptorChain.t(),
           Limits.t(),
-          Profile.t()
+          Profile.t() | keyword()
         ) ::
           {:ok, TerminationFacts.t()} | {:error, CharterAgreementProtocol.Error.t()}
   defdelegate verify_termination(compact, revision, descriptor_chain, limits),
@@ -547,30 +564,38 @@ defmodule CharterAgreementProtocol do
           CharterRevision.t(),
           DescriptorChain.t(),
           Limits.t(),
-          Profile.t()
+          Profile.t() | keyword()
         ) ::
           {:ok, TerminationFacts.t()} | {:error, CharterAgreementProtocol.Error.t()}
   defdelegate verify_termination(compact, revision, descriptor_chain, limits, profile),
     to: TerminationNotice,
     as: :verify
 
+  @doc "Verify a termination and compare its signed effective time with `observed_at:`."
+  @spec verify_termination(
+          term(),
+          CharterRevision.t(),
+          DescriptorChain.t(),
+          Limits.t(),
+          Profile.t(),
+          keyword()
+        ) :: {:ok, TerminationFacts.t()} | {:error, Error.t()}
+  defdelegate verify_termination(compact, revision, descriptor_chain, limits, profile, options),
+    to: TerminationNotice,
+    as: :verify
+
+  @doc "Decode a receipt's canonical claims for inspection."
+  @spec decode_receipt(term(), Limits.t()) :: {:ok, Receipt.t()} | {:error, Error.t()}
+  defdelegate decode_receipt(compact, limits), to: Receipt, as: :decode
+
   @doc """
-  Verify one receipt against chain facts or a single revision.
+  Verify one receipt's signature against verified chain facts.
 
-  `compact` is the receipt's compact JWS (`typ` `"cap+receipt"`). The
-  `context` decides how much CAP can check:
-
-  - With `CharterAgreementProtocol.ChainFacts` from `verify_chain/5`, CAP
-    verifies the retained artifact set again, checks the issuing party's
-    signature against the descriptors of accepted revisions, and compares
-    the receipt's revision with the one governing at its `occurred_at`.
-  - With a decoded `CharterAgreementProtocol.CharterRevision` alone, CAP
-    checks the claims against that revision but cannot find the signer's
-    key. The facts add `:signature` to `not_verified`, and also add
-    `:ownership` for a bare revision-8 charter. They report
-    `signing_key_id: nil` and `governing_match: :undetermined`.
-
-  Returns `{:ok, %CharterAgreementProtocol.ReceiptFacts{}}`.
+  CAP checks the retained artifact set again and resolves the signing key
+  from accepted revisions. The result separately reports the named
+  revision's status, view forks, deployment binding and agreement at the
+  signed occurrence time. A single decoded revision returns
+  `:signature_unverifiable`. Use `decode_receipt/2` to read claims.
 
   ## Examples
 
@@ -588,16 +613,16 @@ defmodule CharterAgreementProtocol do
       ...>     limits
       ...>   )
       iex> {:ok, facts} = CharterAgreementProtocol.verify_receipt(receipt, chain, limits)
-      iex> {facts.governing_match, facts.chain_conflict, facts.outcome}
+      iex> {facts.governing_match, facts.view_fork, facts.outcome}
       {:match, :none, :effect_committed}
   """
-  @spec verify_receipt(term(), ChainFacts.t() | CharterRevision.t(), Limits.t()) ::
+  @spec verify_receipt(term(), ChainFacts.t(), Limits.t()) ::
           {:ok, ReceiptFacts.t()} | {:error, CharterAgreementProtocol.Error.t()}
   @spec verify_receipt(
           term(),
-          ChainFacts.t() | CharterRevision.t(),
+          ChainFacts.t(),
           Limits.t(),
-          Profile.t()
+          Profile.t() | keyword()
         ) ::
           {:ok, ReceiptFacts.t()} | {:error, CharterAgreementProtocol.Error.t()}
   defdelegate verify_receipt(compact, context, limits), to: Receipt, as: :verify
@@ -618,21 +643,11 @@ defmodule CharterAgreementProtocol do
   end
 
   @doc """
-  Verify one receipt under a capability profile.
+  Verify a receipt under a profile or with a caller observation.
 
-  Same as `verify_receipt/3`, but the profile applies to every artifact the
-  call verifies, context first, then the receipt:
-
-  - With `CharterAgreementProtocol.ChainFacts`, the retained artifact set is
-    verified again under `profile`, as `verify_chain/6` does.
-  - With a bare `CharterAgreementProtocol.CharterRevision`, the revision's
-    `protocol_revision` is checked, and the receipt's envelope (its `alg` and
-    `protocol_revision`) is admitted against `profile` even though its
-    signature stays unchecked
-    (`:signature` remains in `not_verified`).
-
-  Any artifact outside `profile` fails with `:algorithm_outside_profile` or
-  `:revision_outside_profile`.
+  The profile applies first to the retained chain, then to the receipt.
+  Pass `observed_at:` with a parsed timestamp or an RFC 3339 UTC string to
+  compare the signed occurrence time with the caller's observation.
 
   ## Examples
 
@@ -655,21 +670,40 @@ defmodule CharterAgreementProtocol do
   """
   @spec verify_receipt(
           term(),
-          ChainFacts.t() | CharterRevision.t(),
+          ChainFacts.t(),
           Limits.t(),
-          Profile.t()
+          Profile.t() | keyword()
         ) ::
           {:ok, ReceiptFacts.t()} | {:error, CharterAgreementProtocol.Error.t()}
   defdelegate verify_receipt(compact, context, limits, profile), to: Receipt, as: :verify
+
+  @doc "Verify a receipt under a profile and compare a caller observation."
+  @spec verify_receipt(term(), ChainFacts.t(), Limits.t(), Profile.t(), keyword()) ::
+          {:ok, ReceiptFacts.t()} | {:error, Error.t()}
+  defdelegate verify_receipt(compact, context, limits, profile, options),
+    to: Receipt,
+    as: :verify
+
+  @doc """
+  Build context-free possession signing requests from revision-9 descriptor claims.
+  Submit the claims before adding proofs. Sign each request's transcript with
+  its active key, then add the proofs in the returned order before preparing
+  the continuity signature.
+  """
+  @spec descriptor_possession_signing_inputs(term(), Limits.t()) ::
+          {:ok, [SigningRequest.t()]} | {:error, Error.t()}
+  defdelegate descriptor_possession_signing_inputs(claims, limits),
+    to: PartyDescriptor,
+    as: :possession_signing_inputs
 
   @doc """
   Build the bytes to sign for a Party Descriptor.
 
   `input` is `%{"kid" => kid, "claims" => claims}`, with an optional
-  `"algorithm"` member: `"Ed25519"` (the default) or `"ML-DSA-65"`. `kid` is
+  `"algorithm"` member: `"Ed25519"` (the default) or an issuance-eligible ML-DSA name. `kid` is
   the signing key's id, 1 to 128 characters from `A-Z a-z 0-9 - . _ ~`.
   `claims` is the descriptor's claims as a plain map with string keys. Its
-  `protocol_revision` is 2 for `"Ed25519"`, 3 for `"ML-DSA-65"`, or 8
+  `protocol_revision` is 2 for `"Ed25519"`, 3 for an issuance-eligible ML-DSA algorithm, or 8 or 9
   with either algorithm.
 
   Returns `{:ok, %CharterAgreementProtocol.SigningInput{}}`. Sign its
@@ -735,7 +769,7 @@ defmodule CharterAgreementProtocol do
   `input` has the same shape as for `descriptor_signing_input/1`:
   `%{"kid" => kid, "claims" => claims}` plus an optional `"algorithm"`. The
   claims' `protocol_revision` must be 2 for `"Ed25519"` (the default) or 3
-  for `"ML-DSA-65"`. The claims are checked as a receipt, not against a
+  for ML-DSA-65 or ML-DSA-87. The claims are checked as a receipt, not against a
   charter: verify the assembled receipt with `verify_receipt/3`.
 
   Returns `{:ok, %CharterAgreementProtocol.SigningInput{}}` or
@@ -758,7 +792,7 @@ defmodule CharterAgreementProtocol do
 
   `input` has the same shape as for `descriptor_signing_input/1`, and the
   claims' `protocol_revision` is 2 for `"Ed25519"` (the default), 3 for
-  `"ML-DSA-65"`, or 8 with either algorithm. `set` comes from
+  ML-DSA-65 or ML-DSA-87, or 8 with any issuance-eligible algorithm. `set` comes from
   `build_set/4` and holds the artifacts the signer has.
   CAP verifies the set under default limits, then refuses
   with `:signing_refused` when:
@@ -824,7 +858,7 @@ defmodule CharterAgreementProtocol do
 
   `input` has the same shape as for `descriptor_signing_input/1`, and the
   claims' `protocol_revision` is 2 for `"Ed25519"` (the default), 3 for
-  `"ML-DSA-65"`, or 8 with either algorithm. `set` comes from
+  ML-DSA-65 or ML-DSA-87, or 8 with any issuance-eligible algorithm. `set` comes from
   `build_set/4`. CAP verifies the set
   under default limits, then refuses with `:signing_refused` unless the
   revision the claims name is in the set, the charter id matches, the
@@ -873,7 +907,7 @@ defmodule CharterAgreementProtocol do
   `input` is a `CharterAgreementProtocol.SigningInput` from one of the
   signing-input functions. `signature` is the raw signature over
   `input.message`, at the exact length for the input's algorithm: 64 bytes
-  for `"Ed25519"` or 3309 bytes for `"ML-DSA-65"`, the only two algorithms
+  for `"Ed25519"`, 3309 bytes for `"ML-DSA-65"`, or 4627 bytes for `"ML-DSA-87"`, the algorithms
   CAP builds signing inputs for.
 
   Returns `{:ok, compact}`. A signature of the wrong length returns
@@ -1004,7 +1038,7 @@ defmodule CharterAgreementProtocol do
   """
   @spec verify_chain(term(), term(), term(), term(), Limits.t()) ::
           {:ok, ChainFacts.t()} | {:error, CharterAgreementProtocol.Error.t()}
-  @spec verify_chain(term(), term(), term(), term(), Limits.t(), Profile.t()) ::
+  @spec verify_chain(term(), term(), term(), term(), Limits.t(), Profile.t() | keyword()) ::
           {:ok, ChainFacts.t()} | {:error, CharterAgreementProtocol.Error.t()}
   defdelegate verify_chain(revisions, acceptances, descriptors, terminations, limits),
     to: Chain,
@@ -1013,7 +1047,8 @@ defmodule CharterAgreementProtocol do
   @doc """
   Verify a complete charter artifact set under a capability profile.
 
-  Same as `verify_chain/5`, with the same argument order. The profile
+  Pass `expect: [head_digest: digest, min_revision_number: number]` to
+  check either caller pin. With a profile, the profile
   narrows which `alg` names and `protocol_revision` values you accept, per
   artifact, before any signature work. An artifact outside it fails with
   `:algorithm_outside_profile` or `:revision_outside_profile`, and a
@@ -1038,9 +1073,16 @@ defmodule CharterAgreementProtocol do
       ...> )
       {:error, %CharterAgreementProtocol.Error{code: :algorithm_outside_profile, subject: ["compact_jws", "alg"], detail: nil}}
   """
-  @spec verify_chain(term(), term(), term(), term(), Limits.t(), Profile.t()) ::
+  @spec verify_chain(term(), term(), term(), term(), Limits.t(), Profile.t() | keyword()) ::
           {:ok, ChainFacts.t()} | {:error, CharterAgreementProtocol.Error.t()}
   defdelegate verify_chain(revisions, acceptances, descriptors, terminations, limits, profile),
+    to: Chain,
+    as: :verify
+
+  @doc "Verify a charter view under a profile and check caller-supplied revision pins."
+  @spec verify_chain(term(), term(), term(), term(), Limits.t(), Profile.t(), keyword()) ::
+          {:ok, ChainFacts.t()} | {:error, Error.t()}
+  defdelegate verify_chain(revisions, acceptances, descriptors, terminations, limits, profile, options),
     to: Chain,
     as: :verify
 
@@ -1106,19 +1148,16 @@ defmodule CharterAgreementProtocol do
   and optionally `"algorithm"`. Kinds are `:party_descriptor`, `:acceptance`,
   `:party_replacement`, `:termination` and `:receipt`. Descriptor context
   is nil or predecessor facts. Acceptance, replacement and termination
-  context is an `ArtifactSet`. Receipt context is `ChainFacts` or a bare
-  legacy `CharterRevision`.
+  context is an `ArtifactSet`. Receipt context is verified `ChainFacts`.
 
   Checks run in this order: limits, profile, context type, input build, key
   shape, set verification and producer refusals, verification preparation,
   snapshot membership, runtime support. Limits bound the whole set read.
   Set verification uses `Profile.full()`. The caller profile applies to the
   same revision, descriptor history and artifact as public verification.
-  A receipt against a bare legacy revision returns `key: :unnamed`.
-  A receipt against a bare revision-8 charter returns `:signing_refused`.
-  Every other successful plan has `key: :matched`.
+  A successful plan has `key: :matched`.
 
-  Sign the returned `signing_input.message`, then call `finish_signing/2`.
+  Sign the returned `request.transcript`, then call `finish_signing/2`.
   CAP holds only public verification material and never signs.
 
   For a departing party's assignment acceptance, pass `:party_replacement`

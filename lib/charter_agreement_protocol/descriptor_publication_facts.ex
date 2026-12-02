@@ -24,7 +24,7 @@ defmodule CharterAgreementProtocol.DescriptorPublicationFacts do
   defstruct @enforce_keys
 
   @type t :: %__MODULE__{
-          protocol_revision: 8,
+          protocol_revision: 8 | 9,
           canonical_bytes: binary(),
           publication_digest: binary(),
           party_id: binary(),

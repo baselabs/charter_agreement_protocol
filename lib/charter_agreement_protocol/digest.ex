@@ -30,6 +30,7 @@ defmodule CharterAgreementProtocol.Digest do
     receipt_content: "charter-agreement-protocol/receipt-content",
     legal_text: "charter-agreement-protocol/legal-text",
     signature: "charter-agreement-protocol/signature",
+    compact_envelope: "charter-agreement-protocol/compact-envelope",
     extension_schema: "charter-agreement-protocol/extension-schema",
     extension_registry: "charter-agreement-protocol/extension-registry",
     signature_registry: "charter-agreement-protocol/signature-registry",

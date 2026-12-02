@@ -39,7 +39,7 @@ defmodule CharterAgreementProtocol.Capability.Profile do
       true
       iex> CharterAgreementProtocol.Capability.Profile.admits?(profile, "EdDSA", 1)
       false
-      iex> CharterAgreementProtocol.Capability.Profile.new(revisions: {2, 9})
+      iex> CharterAgreementProtocol.Capability.Profile.new(revisions: {2, 7})
       {:error, %CharterAgreementProtocol.Error{code: :invalid_profile, subject: ["profile"], detail: nil}}
   """
 

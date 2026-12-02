@@ -115,6 +115,10 @@ defmodule CharterAgreementProtocol.Error do
     :descriptor_key_invalid,
     :descriptor_chain_invalid,
     :descriptor_commitment_mismatch,
+    :descriptor_possession_invalid,
+    :descriptor_revision_downgrade,
+    :descriptor_checkpoint_mismatch,
+    :descriptor_party_mismatch,
     :descriptor_publication_invalid,
     :revision_invalid,
     :acceptance_invalid,
@@ -123,9 +127,12 @@ defmodule CharterAgreementProtocol.Error do
     :termination_invalid,
     :termination_claims_mismatch,
     :chain_invalid,
+    :chain_head_mismatch,
+    :chain_revision_below_minimum,
     :governing_invalid,
     :receipt_invalid,
     :receipt_claims_mismatch,
+    :signature_unverifiable,
     :extension_namespace_invalid,
     :extension_duplicate,
     :extension_unknown_critical,
@@ -184,6 +191,10 @@ defmodule CharterAgreementProtocol.Error do
           | :descriptor_key_invalid
           | :descriptor_chain_invalid
           | :descriptor_commitment_mismatch
+          | :descriptor_possession_invalid
+          | :descriptor_revision_downgrade
+          | :descriptor_checkpoint_mismatch
+          | :descriptor_party_mismatch
           | :descriptor_publication_invalid
           | :revision_invalid
           | :acceptance_invalid
@@ -192,9 +203,12 @@ defmodule CharterAgreementProtocol.Error do
           | :termination_invalid
           | :termination_claims_mismatch
           | :chain_invalid
+          | :chain_head_mismatch
+          | :chain_revision_below_minimum
           | :governing_invalid
           | :receipt_invalid
           | :receipt_claims_mismatch
+          | :signature_unverifiable
           | :extension_namespace_invalid
           | :extension_duplicate
           | :extension_unknown_critical

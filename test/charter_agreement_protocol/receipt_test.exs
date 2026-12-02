@@ -44,47 +44,36 @@ defmodule CharterAgreementProtocol.ReceiptTest do
     assert facts.receipt_digest == ReceiptFixture.digest(claims)
     assert facts.revision_number == 1
     assert facts.revision_digest == context.setup.genesis.digest
-    assert facts.chain_conflict == :none
+    assert facts.view_fork == :none
     assert facts.governing_match == :match
     assert facts.deployment_digest_matched
     assert facts.decision == :accepted
     assert facts.outcome == :effect_committed
     assert facts.signing_key_id == context.setup.issuer.kid
+    assert [{digest, :head, :active}] = facts.signing_key_descriptors
+    assert digest == context.setup.issuer.digest
+    assert is_binary(facts.signing_key_thumbprint)
+    assert is_binary(facts.envelope_digest)
+    assert facts.named_revision == :accepted
     refute :signature in facts.not_verified
     assert inspect(facts) == "#CharterAgreementProtocol.ReceiptFacts<redacted>"
   end
 
-  test "revision-only context is explicit about unavailable signature and governance checks",
-       context do
-    claims = ReceiptFixture.claims(context.setup.genesis)
-    compact = ReceiptFixture.compact(claims, context.setup.issuer)
-
-    assert {:ok, facts} =
-             CharterAgreementProtocol.verify_receipt(compact, context.revision, context.limits)
-
-    assert facts.chain_conflict == :none
-    assert facts.governing_match == :undetermined
-    assert facts.deployment_digest_matched
-    assert :signature in facts.not_verified
-    assert is_nil(facts.signing_key_id)
-  end
-
-  test "revision-only facts never promote an unverified signature hint", context do
+  test "a decoded revision cannot authenticate receipts", context do
     claims = ReceiptFixture.claims(context.setup.genesis)
 
-    compact =
-      ReceiptFixture.compact(claims, context.setup.issuer,
-        private: context.setup.acceptor.private
-      )
+    for private <- [context.setup.issuer.private, context.setup.acceptor.private] do
+      compact = ReceiptFixture.compact(claims, context.setup.issuer, private: private)
 
-    assert {:ok, facts} =
-             CharterAgreementProtocol.verify_receipt(compact, context.revision, context.limits)
+      assert {:error, %Error{code: :signature_unverifiable}} =
+               CharterAgreementProtocol.verify_receipt(compact, context.revision, context.limits)
 
-    assert is_nil(facts.signing_key_id)
-    assert :signature in facts.not_verified
+      assert {:ok, %CharterAgreementProtocol.Receipt{outcome: :effect_committed}} =
+               CharterAgreementProtocol.decode_receipt(compact, context.limits)
+    end
   end
 
-  test "an unrecognized receipt at an accepted number evidences a chain conflict", context do
+  test "an unseen receipt at an accepted number is distinct from a view fork", context do
     claims =
       ReceiptFixture.claims(context.setup.genesis, %{
         "revision_digest" =>
@@ -99,7 +88,8 @@ defmodule CharterAgreementProtocol.ReceiptTest do
     assert {:ok, facts} =
              CharterAgreementProtocol.verify_receipt(compact, context.chain, context.limits)
 
-    assert facts.chain_conflict == :fork_evidenced
+    assert facts.view_fork == :none
+    assert facts.named_revision == :absent_at_or_below_head
     assert facts.governing_match == :mismatch
     refute facts.deployment_digest_matched
   end
@@ -127,7 +117,8 @@ defmodule CharterAgreementProtocol.ReceiptTest do
     assert {:ok, unseen_facts} =
              CharterAgreementProtocol.verify_receipt(unseen, chain, context.limits)
 
-    assert unseen_facts.chain_conflict == :fork_evidenced
+    assert unseen_facts.view_fork == :forked
+    assert unseen_facts.named_revision == :absent_above_head
     refute unseen_facts.deployment_digest_matched
   end
 
@@ -209,7 +200,7 @@ defmodule CharterAgreementProtocol.ReceiptTest do
     compact =
       ReceiptFixture.compact(ReceiptFixture.claims(context.setup.genesis), context.setup.issuer)
 
-    assert {:ok, %ReceiptFacts{chain_conflict: :none, governing_match: :match}} =
+    assert {:ok, %ReceiptFacts{view_fork: :none, governing_match: :match}} =
              CharterAgreementProtocol.verify_receipt(compact, tampered, context.limits)
   end
 
@@ -310,7 +301,8 @@ defmodule CharterAgreementProtocol.ReceiptTest do
     assert {:ok, %ReceiptFacts{} = facts} =
              CharterAgreementProtocol.verify_receipt(compact, chain, context.limits)
 
-    assert facts.chain_conflict == :fork_evidenced
+    assert facts.view_fork == :forked
+    assert facts.named_revision == :accepted
     assert facts.governing_match == :undetermined
     assert facts.revision_digest == left.digest
     assert facts.deployment_digest_matched
@@ -391,7 +383,7 @@ defmodule CharterAgreementProtocol.ReceiptTest do
 
     malformed_revision = %{context.revision | canonical_bytes: "bad"}
 
-    assert {:error, %Error{code: :invalid_syntax}} =
+    assert {:error, %Error{code: :signature_unverifiable}} =
              CharterAgreementProtocol.verify_receipt(
                good_compact,
                malformed_revision,

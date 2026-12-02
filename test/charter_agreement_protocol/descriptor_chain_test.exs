@@ -37,7 +37,14 @@ defmodule CharterAgreementProtocol.DescriptorChainTest do
              )
 
     assert Enum.sort(evidence.sibling_descriptors) == Enum.sort([left.digest, right.digest])
-    assert Enum.all?(chain.descriptors, &(&1.descriptor_position == :contested))
+    assert chain.fork_point == genesis.digest
+    [prefix | branches] = chain.descriptors
+    assert prefix.descriptor_position == :superseded
+    assert prefix.branch_id == nil
+
+    assert Enum.all?(branches, fn facts ->
+      facts.descriptor_position == :contested and facts.branch_id == facts.descriptor_digest
+    end)
   end
 
   test "rejects disconnected, duplicate, and empty views without hiding input failures" do

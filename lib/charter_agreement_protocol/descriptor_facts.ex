@@ -10,6 +10,7 @@ defmodule CharterAgreementProtocol.DescriptorFacts do
 
   ## Fields
 
+  - `envelope_digest`: the digest of the exact compact JWS bytes.
   - `descriptor`: the decoded `CharterAgreementProtocol.PartyDescriptor`.
   - `descriptor_digest`: the descriptor's content digest. Revisions,
     Acceptances and termination notices name a descriptor by this value.
@@ -23,7 +24,8 @@ defmodule CharterAgreementProtocol.DescriptorFacts do
   - `descriptor_position`: `:head` from `verify_descriptor/3`. In a
     `CharterAgreementProtocol.DescriptorChain` it is `:head` for the newest
     descriptor of a linear chain, `:superseded` for older ones, and
-    `:contested` for every descriptor of a forked chain.
+    `:contested` after a fork point.
+  - `branch_id`: the digest of the first sibling on a contested branch, or `nil`.
   - `optional_extensions_retained`: names of every optional extension the
     descriptor carries, each kept byte for byte. A registered, active namespace
     was validated against its schema; an unknown, reserved or retired one is
@@ -51,6 +53,7 @@ defmodule CharterAgreementProtocol.DescriptorFacts do
   @enforce_keys [
     :descriptor,
     :descriptor_digest,
+    :envelope_digest,
     :party_id,
     :descriptor_number,
     :prev_descriptor_digest,
@@ -60,7 +63,7 @@ defmodule CharterAgreementProtocol.DescriptorFacts do
     :lineage,
     :not_verified
   ]
-  defstruct @enforce_keys ++ [protocol_revision: nil, alg: nil]
+  defstruct @enforce_keys ++ [protocol_revision: nil, alg: nil, branch_id: nil]
 
   @typedoc "Where a descriptor sits in its party's verified chain."
   @type position :: :head | :superseded | :contested
@@ -68,11 +71,13 @@ defmodule CharterAgreementProtocol.DescriptorFacts do
   @type t :: %__MODULE__{
           descriptor: CharterAgreementProtocol.PartyDescriptor.t(),
           descriptor_digest: binary(),
+          envelope_digest: binary(),
           party_id: binary(),
           descriptor_number: pos_integer(),
           prev_descriptor_digest: nil | binary(),
           signing_key_id: binary(),
           descriptor_position: position(),
+          branch_id: nil | binary(),
           optional_extensions_retained: [binary()],
           lineage: [binary()],
           not_verified: [atom()],

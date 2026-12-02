@@ -126,8 +126,8 @@ defmodule CharterAgreementProtocol.SigningInput do
   @doc """
   Join a signing input and its raw signature into a compact JWS.
 
-  The signature must be exactly 64 bytes for `"Ed25519"` or 3309 bytes for
-  `"ML-DSA-65"`. See `CharterAgreementProtocol.assemble_compact/2`.
+  The signature must be exactly 64 bytes for `"Ed25519"`, 3309 bytes for
+  `"ML-DSA-65"`, or 4627 bytes for `"ML-DSA-87"`. See `CharterAgreementProtocol.assemble_compact/2`.
   """
   @spec assemble(term(), term()) :: {:ok, binary()} | {:error, Error.t()}
   def assemble(input, signature), do: assemble_under(input, signature, Limits.default())
@@ -218,6 +218,9 @@ defmodule CharterAgreementProtocol.SigningInput do
 
   defp claims_revision(kind, {:object, members}, revision) do
     case List.keyfind(members, "protocol_revision", 0) do
+      {"protocol_revision", {:integer, 9}} when kind == :party_descriptor ->
+        true
+
       {"protocol_revision", {:integer, 8}}
       when kind in [:party_descriptor, :acceptance, :termination] ->
         true
@@ -283,7 +286,7 @@ defmodule CharterAgreementProtocol.SigningInput do
   defp decode_kind(:termination, compact, limits),
     do: TerminationNotice.decode_for_signing(compact, limits)
 
-  defp decode_kind(:receipt, compact, limits), do: Receipt.decode_for_signing(compact, limits)
+  defp decode_kind(:receipt, compact, limits), do: Receipt.decode(compact, limits)
 
   defp verify_set(set), do: Chain.verify_set(set, Limits.default(), Profile.full())
 

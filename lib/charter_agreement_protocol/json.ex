@@ -61,6 +61,50 @@ defmodule CharterAgreementProtocol.Json do
 
   def decode(_input, _limits), do: {:error, Error.new(:invalid_type, ["limits"])}
 
+  @doc false
+  @spec decode_publication(binary(), Limits.t()) :: {:ok, value()} | {:error, Error.t()}
+  def decode_publication(bytes, limits) do
+    case decode(bytes, limits) do
+      {:error, %Error{code: :limit_exceeded, subject: ["json", "string_bytes"]}} ->
+        with {:ok, {:object, members} = value} <-
+               decode_bounded(bytes, %{limits | max_string_bytes: limits.max_bytes}),
+             {"protocol_revision", {:integer, 9}} <-
+               List.keyfind(members, "protocol_revision", 0),
+             true <- Enum.all?(members, &publication_member?(&1, limits)) do
+          {:ok, value}
+        else
+          _error -> limit_error("string_bytes")
+        end
+
+      result ->
+        result
+    end
+  end
+
+  defp publication_member?({"descriptors", {:array, compacts}}, limits) do
+    Enum.all?(compacts, fn
+      {:string, compact} -> byte_size(compact) <= limits.max_bytes
+      _other -> false
+    end)
+  end
+
+  defp publication_member?({key, value}, limits) do
+    byte_size(key) <= limits.max_string_bytes and strings_within?(value, limits)
+  end
+
+  defp strings_within?({:string, value}, limits), do: byte_size(value) <= limits.max_string_bytes
+
+  defp strings_within?({:array, items}, limits),
+    do: Enum.all?(items, &strings_within?(&1, limits))
+
+  defp strings_within?({:object, fields}, limits) do
+    Enum.all?(fields, fn {key, value} ->
+      byte_size(key) <= limits.max_string_bytes and strings_within?(value, limits)
+    end)
+  end
+
+  defp strings_within?(_value, _limits), do: true
+
   defp decode_bounded(input, limits) do
     {value, :root, rest} = :json.decode(input, :root, decoders(limits))
 

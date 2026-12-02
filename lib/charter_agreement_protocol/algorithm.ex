@@ -12,13 +12,13 @@ defmodule CharterAgreementProtocol.Algorithm do
   new artifact family, media type or header shape. `spec/evolution.md`
   describes that process.
 
-  | `alg` | Lowest `protocol_revision` | Key algorithm | Public key bytes | Signature bytes |
-  |---|---:|---|---:|---:|
-  | `EdDSA` | 1 | Ed25519 | 32 | 64 |
-  | `Ed25519` | 2 | Ed25519 | 32 | 64 |
-  | `ML-DSA-44` | 3 | ML-DSA-44 | 1312 | 2420 |
-  | `ML-DSA-65` | 3 | ML-DSA-65 | 1952 | 3309 |
-  | `ML-DSA-87` | 3 | ML-DSA-87 | 2592 | 4627 |
+  | `alg` | Lowest `protocol_revision` | Key algorithm | Public key bytes | Signature bytes | Issuance |
+  |---|---:|---|---:|---:|---|
+  | `EdDSA` | 1 | Ed25519 | 32 | 64 | `verify_only` |
+  | `Ed25519` | 2 | Ed25519 | 32 | 64 | `emit` |
+  | `ML-DSA-44` | 3 | ML-DSA-44 | 1312 | 2420 | `verify_only` |
+  | `ML-DSA-65` | 3 | ML-DSA-65 | 1952 | 3309 | `emit` |
+  | `ML-DSA-87` | 3 | ML-DSA-87 | 2592 | 4627 | `emit` |
 
   `EdDSA` and `Ed25519` name the same operation: RFC 9864's fully specified
   `Ed25519` is exactly the RFC 8032 EdDSA-with-Ed25519 check CAP already
@@ -35,18 +35,16 @@ defmodule CharterAgreementProtocol.Algorithm do
 
   ## What producers emit
 
-  Legacy artifacts, including receipts, use `"Ed25519"` at
-  `protocol_revision` 2 (the default) or `"ML-DSA-65"` at revision 3.
-  Revision-8 party descriptors, acceptances (including marked assignor
-  acceptances), and termination notices can use either algorithm. Older
-  artifacts minted under `EdDSA` keep verifying. The
-  [algorithm name ADR](0003-algorithm-name-agility.md) and the
-  [ML-DSA ADR](0004-ml-dsa-admission.md) record why.
+  Legacy artifacts use Ed25519 at revision 2 and ML-DSA-65 or ML-DSA-87 at
+  revision 3. Revision-8 descriptors, acceptances, and termination notices
+  use the same issuance-eligible names. Revision-9 descriptors use those
+  names and require one possession proof per active key. The full profile
+  keeps historical verification available for every registry row.
 
   ## Examples
 
       iex> CharterAgreementProtocol.Algorithm.emissions()
-      %{"Ed25519" => 2, "ML-DSA-65" => 3}
+      %{"Ed25519" => 2, "ML-DSA-65" => 3, "ML-DSA-87" => 3}
       iex> CharterAgreementProtocol.Algorithm.binds?("Ed25519", 1)
       false
       iex> CharterAgreementProtocol.Algorithm.row_for("ML-DSA-65").signature_bytes
@@ -58,6 +56,7 @@ defmodule CharterAgreementProtocol.Algorithm do
   @registry [
     %{
       name: "EdDSA",
+      issuance: :verify_only,
       min_protocol_revision: 1,
       key_algorithm: "Ed25519",
       public_key_bytes: 32,
@@ -65,6 +64,7 @@ defmodule CharterAgreementProtocol.Algorithm do
     },
     %{
       name: "Ed25519",
+      issuance: :emit,
       min_protocol_revision: 2,
       key_algorithm: "Ed25519",
       public_key_bytes: 32,
@@ -72,6 +72,7 @@ defmodule CharterAgreementProtocol.Algorithm do
     },
     %{
       name: "ML-DSA-44",
+      issuance: :verify_only,
       min_protocol_revision: 3,
       key_algorithm: "ML-DSA-44",
       public_key_bytes: 1312,
@@ -79,6 +80,7 @@ defmodule CharterAgreementProtocol.Algorithm do
     },
     %{
       name: "ML-DSA-65",
+      issuance: :emit,
       min_protocol_revision: 3,
       key_algorithm: "ML-DSA-65",
       public_key_bytes: 1952,
@@ -86,6 +88,7 @@ defmodule CharterAgreementProtocol.Algorithm do
     },
     %{
       name: "ML-DSA-87",
+      issuance: :emit,
       min_protocol_revision: 3,
       key_algorithm: "ML-DSA-87",
       public_key_bytes: 2592,
@@ -93,12 +96,12 @@ defmodule CharterAgreementProtocol.Algorithm do
     }
   ]
 
-  @accepted_protocol_revisions [1, 2, 3, 8]
-  @emissions %{"Ed25519" => 2, "ML-DSA-65" => 3}
+  @accepted_protocol_revisions [1, 2, 3, 8, 9]
 
   @typedoc "One registry row."
   @type row :: %{
           required(:name) => binary(),
+          required(:issuance) => :emit | :verify_only,
           required(:min_protocol_revision) => pos_integer(),
           required(:key_algorithm) => binary(),
           required(:public_key_bytes) => pos_integer(),
@@ -114,11 +117,14 @@ defmodule CharterAgreementProtocol.Algorithm do
   def accepted_protocol_revisions, do: @accepted_protocol_revisions
 
   @doc """
-  The two `alg` names producers emit, each with the exact
-  `protocol_revision` its claims must carry.
+  The emission algorithms and the legacy revision each uses.
   """
   @spec emissions() :: %{binary() => pos_integer()}
-  def emissions, do: @emissions
+  def emissions do
+    Map.new(Enum.filter(@registry, &(&1.issuance == :emit)), fn row ->
+      {row.name, row.min_protocol_revision}
+    end)
+  end
 
   @doc "The registry row for one `alg` name, or `nil` for an unknown name."
   @spec row_for(term()) :: row() | nil
@@ -183,6 +189,7 @@ defmodule CharterAgreementProtocol.Algorithm do
           {:object,
            [
              {"name", {:string, row.name}},
+             {"issuance", {:string, Atom.to_string(row.issuance)}},
              {"min_protocol_revision", {:integer, row.min_protocol_revision}},
              {"key_algorithm", {:string, row.key_algorithm}},
              {"public_key_bytes", {:integer, row.public_key_bytes}},
@@ -202,7 +209,7 @@ defmodule CharterAgreementProtocol.Algorithm do
   """
   @spec key_row_for(term()) :: row() | nil
   def key_row_for(key_algorithm) when is_binary(key_algorithm),
-    do: Enum.find(@registry, &(&1.key_algorithm == key_algorithm))
+    do: Enum.find(@registry, &(&1.name == key_algorithm and &1.key_algorithm == key_algorithm))
 
   def key_row_for(_key_algorithm), do: nil
 end

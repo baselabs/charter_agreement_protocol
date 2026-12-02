@@ -369,8 +369,9 @@ defmodule CharterAgreementProtocol.Internal.Retained do
   defp field_shape?(:not_verified, supplied, _verified),
     do: list?(supplied) and Enum.all?(supplied, &is_atom/1)
 
-  defp field_shape?(:chain_topology, supplied, _verified), do: supplied in [:linear, :forked]
-  defp field_shape?(:topology, supplied, _verified), do: supplied in [:linear, :forked]
+  defp field_shape?(field, supplied, _verified)
+       when field in [:chain_topology, :descriptor_topology, :topology],
+       do: supplied in [:linear, :forked]
 
   defp field_shape?(:descriptor_position, supplied, _verified),
     do: supplied in [:head, :superseded, :contested]
@@ -382,7 +383,9 @@ defmodule CharterAgreementProtocol.Internal.Retained do
               :prev_revision_digest,
               :prev_descriptor_digest,
               :uri_hint,
-              :detail_digest
+              :detail_digest,
+              :branch_id,
+              :fork_point
             ],
        do: is_nil(supplied) or is_binary(supplied)
 

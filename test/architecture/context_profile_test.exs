@@ -43,7 +43,7 @@ defmodule CharterAgreementProtocol.Architecture.ContextProfileTest do
 
     assert {:ok, %AcceptanceFacts{}} = acceptance(world, narrow)
     assert {:ok, %TerminationFacts{}} = termination(world, narrow)
-    assert {:ok, %ReceiptFacts{}} = receipt_on_revision(world, narrow)
+    assert {:error, %Error{code: :signature_unverifiable}} = receipt_on_revision(world, narrow)
     assert {:ok, %ReceiptFacts{}} = receipt_on_chain(world, narrow)
   end
 
@@ -54,7 +54,7 @@ defmodule CharterAgreementProtocol.Architecture.ContextProfileTest do
     assert {:error, %Error{code: :algorithm_outside_profile}} = acceptance(world, narrow)
     assert {:error, %Error{code: :algorithm_outside_profile}} = termination(world, narrow)
     assert {:error, %Error{code: :algorithm_outside_profile}} = receipt_on_chain(world, narrow)
-    assert {:ok, %ReceiptFacts{}} = receipt_on_revision(world, narrow)
+    assert {:error, %Error{code: :signature_unverifiable}} = receipt_on_revision(world, narrow)
   end
 
   test "an out-of-profile descriptor revision fails the calls that re-verify it",
@@ -79,20 +79,20 @@ defmodule CharterAgreementProtocol.Architecture.ContextProfileTest do
     assert {:error, %Error{code: :revision_outside_profile}} = acceptance(world, narrow)
     assert {:error, %Error{code: :revision_outside_profile}} = termination(world, narrow)
 
-    assert {:error, %Error{code: :revision_outside_profile}} =
+    assert {:error, %Error{code: :signature_unverifiable}} =
              receipt_on_revision(world, narrow)
 
     assert {:error, %Error{code: :revision_outside_profile}} = receipt_on_chain(world, narrow)
   end
 
-  test "a revision-only receipt outside the profile fails on either axis", %{narrow: narrow} do
+  test "a bare revision cannot authenticate a receipt under a narrowed profile", %{narrow: narrow} do
     by_alg = world(Keyword.put(@in_profile, :artifact_alg, "EdDSA"))
     by_revision = world(Keyword.put(@in_profile, :artifact_revision, 3))
 
-    assert {:error, %Error{code: :algorithm_outside_profile}} =
+    assert {:error, %Error{code: :signature_unverifiable}} =
              receipt_on_revision(by_alg, narrow)
 
-    assert {:error, %Error{code: :revision_outside_profile}} =
+    assert {:error, %Error{code: :signature_unverifiable}} =
              receipt_on_revision(by_revision, narrow)
   end
 
@@ -127,7 +127,7 @@ defmodule CharterAgreementProtocol.Architecture.ContextProfileTest do
 
       assert {:ok, %AcceptanceFacts{}} = acceptance(world, full)
       assert {:ok, %TerminationFacts{}} = termination(world, full)
-      assert {:ok, %ReceiptFacts{}} = receipt_on_revision(world, full)
+      assert {:error, %Error{code: :signature_unverifiable}} = receipt_on_revision(world, full)
       assert {:ok, %ReceiptFacts{}} = receipt_on_chain(world, full)
     end
   end

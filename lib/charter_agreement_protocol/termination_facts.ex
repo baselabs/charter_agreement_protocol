@@ -13,6 +13,9 @@ defmodule CharterAgreementProtocol.TerminationFacts do
 
   ## Fields
 
+  - `issuer_time_ordering`: the signed effective time compared with the
+    caller observation, or `nil` when the caller supplies no observation.
+  - `envelope_digest`: the digest of the exact compact JWS bytes.
   - `termination`: the decoded `CharterAgreementProtocol.TerminationNotice`.
   - `termination_digest`: the notice's content digest.
   - `charter_id`: the charter id the notice claims.
@@ -55,6 +58,7 @@ defmodule CharterAgreementProtocol.TerminationFacts do
   @enforce_keys [
     :termination,
     :termination_digest,
+    :envelope_digest,
     :charter_id,
     :governing_revision_digest,
     :party_descriptor_digest,
@@ -69,6 +73,7 @@ defmodule CharterAgreementProtocol.TerminationFacts do
   ]
   defstruct @enforce_keys ++
               [
+                issuer_time_ordering: nil,
                 protocol_revision: nil,
                 alg: nil,
                 scope_status: :not_verified,
@@ -78,7 +83,9 @@ defmodule CharterAgreementProtocol.TerminationFacts do
   @typedoc "Facts for one verified termination notice. See the module doc for each field."
   @type t :: %__MODULE__{
           termination: TerminationNotice.t(),
+          issuer_time_ordering: :before | :equal | :after | nil,
           termination_digest: binary(),
+          envelope_digest: binary(),
           charter_id: binary(),
           governing_revision_digest: binary(),
           party_descriptor_digest: binary(),

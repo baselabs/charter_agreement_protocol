@@ -68,7 +68,7 @@ defmodule CharterAgreementProtocol.SignerScopeTest do
       bare = input("receipt-verify", "receipt-unverified-bare-revision", suffix)
       assert {:ok, revision} = CAP.decode_charter_revision(bare["revision_text"], limits)
 
-      assert {:ok, %{scope_status: :not_verified, signer_thumbprint: nil}} =
+      assert {:error, %Error{code: :signature_unverifiable}} =
                CAP.verify_receipt(bare["compact"], revision, limits)
 
       unknown = input("receipt-verify", "receipt-unverified-unrecognized-revision", suffix)

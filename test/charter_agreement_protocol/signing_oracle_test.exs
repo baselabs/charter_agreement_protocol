@@ -37,8 +37,10 @@ defmodule CharterAgreementProtocol.SigningOracleTest do
              {:ok, header} <- JSON.decode(protected_bytes),
              {:ok, bytes} <- Base64Url.decode(payload),
              {:ok, claims} <- JSON.decode(bytes),
+             true <- claims["protocol_revision"] != 9,
              {:ok, profile} <- profile(source),
-             {:ok, {context, keys}} <- context_and_keys(kind, source, claims) do
+             {:ok, {context, keys}} <- context_and_keys(kind, source, claims),
+             false <- kind == :receipt and is_struct(context, CharterRevision) do
           alg =
             if claims["protocol_revision"] == 3 and Enum.any?(keys, &(elem(&1, 1) == "ML-DSA-65")),
               do: "ML-DSA-65",
@@ -110,14 +112,9 @@ defmodule CharterAgreementProtocol.SigningOracleTest do
                     assert {:error, %Error{code: ^code}} = prepared
 
                   _signature_step ->
-                    if kind == :receipt and is_struct(context, CharterRevision) do
-                      assert {:ok, %{key: :unnamed}} = prepared
-                    else
-                      if Enum.any?(eligible, &(elem(&1, 0) == public)),
-                        do: assert(match?({:ok, %{key: :matched}}, prepared)),
-                        else:
-                          assert(match?({:error, %Error{code: :signing_key_mismatch}}, prepared))
-                    end
+                    if Enum.any?(eligible, &(elem(&1, 0) == public)),
+                      do: assert(match?({:ok, %{key: :matched}}, prepared)),
+                      else: assert(match?({:error, %Error{code: :signing_key_mismatch}}, prepared))
                 end
               end
           end

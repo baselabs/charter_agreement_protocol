@@ -14,6 +14,7 @@ defmodule CharterAgreementProtocol.PartyDescriptor do
     Canonicalization,
     Capability.Profile,
     CompactJws,
+    DescriptorChain,
     DescriptorFacts,
     Digest,
     Error,
@@ -24,6 +25,8 @@ defmodule CharterAgreementProtocol.PartyDescriptor do
     Json,
     Limits,
     Schema,
+    Signature,
+    SigningRequest,
     Timestamp
   }
 
@@ -67,6 +70,7 @@ defmodule CharterAgreementProtocol.PartyDescriptor do
     :prev_descriptor_digest,
     :next_key_commitment,
     :signing_scopes,
+    :possession_proofs,
     :verification_keys,
     :attestation_hints,
     :extensions,
@@ -82,12 +86,13 @@ defmodule CharterAgreementProtocol.PartyDescriptor do
         }
 
   @type t :: %__MODULE__{
-          protocol_revision: 1 | 2 | 3 | 8,
+          protocol_revision: 1 | 2 | 3 | 8 | 9,
           party_id: nil | binary(),
           descriptor_number: pos_integer(),
           prev_descriptor_digest: nil | binary(),
           next_key_commitment: nil | binary(),
           signing_scopes: nil | [signing_scope()],
+          possession_proofs: nil | [{binary(), binary()}],
           verification_keys: [VerificationKey.t()],
           attestation_hints: [AttestationHint.t()],
           extensions: CharterAgreementProtocol.Json.value(),
@@ -133,6 +138,26 @@ defmodule CharterAgreementProtocol.PartyDescriptor do
                     )
                   ])
 
+  @proof_definition Schema.definition("descriptor_possession_proof", [
+                      Schema.field("key_thumbprint",
+                        required?: true,
+                        types: [:string],
+                        constraint: {:matches, ~r/\Asha-256:[A-Za-z0-9_-]{43}\z/}
+                      ),
+                      Schema.field("signature",
+                        required?: true,
+                        types: [:string],
+                        constraint: {:string_bytes, 1, 6170}
+                      )
+                    ])
+
+  @proof_field Schema.field("possession_proofs",
+                 required?: true,
+                 types: [:array],
+                 cardinality: {1, 32},
+                 nested: {:array, @proof_definition}
+               )
+
   @hint_definition Schema.definition("attestation_hint", [
                      Schema.field("kind",
                        required?: true,
@@ -151,7 +176,7 @@ defmodule CharterAgreementProtocol.PartyDescriptor do
                   required?: true,
                   types: [:integer],
                   constraint:
-                    {:one_of, [{:integer, 1}, {:integer, 2}, {:integer, 3}, {:integer, 8}]}
+                    {:one_of, [{:integer, 1}, {:integer, 2}, {:integer, 3}, {:integer, 8}, {:integer, 9}]}
                 ),
                 Schema.field("party_id",
                   types: [:string],
@@ -260,9 +285,18 @@ defmodule CharterAgreementProtocol.PartyDescriptor do
 
   defp key_declaration(value), do: value
 
-  @doc "Decode and structurally validate one canonical descriptor envelope."
+  @doc "Decode descriptor claims and verify any required possession proofs."
   @spec decode(term(), Limits.t()) :: {:ok, t()} | {:error, Error.t()}
-  def decode(compact, %Limits{} = limits) do
+  def decode(compact, limits) do
+    with {:ok, descriptor} <- decode_structure(compact, limits),
+         :ok <- verify_possession(descriptor, Profile.full()) do
+      {:ok, descriptor}
+    end
+  end
+
+  @doc false
+  @spec decode_structure(term(), Limits.t()) :: {:ok, t()} | {:error, Error.t()}
+  def decode_structure(compact, %Limits{} = limits) do
     with {:ok, envelope} <- CompactJws.parse(compact, "cap+party", limits),
          revision = CompactJws.protocol_revision(envelope),
          {:ok, payload} <- Schema.validate(definition(revision), envelope.payload) do
@@ -270,17 +304,138 @@ defmodule CharterAgreementProtocol.PartyDescriptor do
     end
   end
 
-  def decode(_compact, _limits), do: {:error, Error.new(:invalid_type, ["limits"])}
+  def decode_structure(_compact, _limits), do: {:error, Error.new(:invalid_type, ["limits"])}
 
   @doc false
   @spec definition(integer()) :: Schema.Definition.t()
+  def definition(9) do
+    scoped = definition(8)
+    %{scoped | fields: scoped.fields ++ [@proof_field]}
+  end
+
   def definition(8), do: %{@definition | fields: @definition.fields ++ [SigningScope.field()]}
   def definition(_legacy), do: @legacy_definition
 
+  @doc "Return a signing request for each active key in prospective revision-9 claims."
+  @spec possession_signing_inputs(term(), Limits.t()) ::
+          {:ok, [SigningRequest.t()]} | {:error, Error.t()}
+  def possession_signing_inputs(claims, limits) do
+    with :ok <- Limits.check(limits),
+         {:ok, value} <- Canonicalization.from_plain(claims),
+         {:ok, bytes} <- Canonicalization.encode(value),
+         {:ok, value} <- Json.decode(bytes, limits),
+         {:ok, descriptor} <- unsigned_possession_claims(value),
+         keys = possession_keys(descriptor),
+         :ok <- possession_key_shapes(keys) do
+      digest = content_digest(value)
+
+      requests =
+        Enum.map(keys, fn {thumbprint, key} ->
+          %SigningRequest{
+            purpose: :descriptor_possession,
+            kind: :party_descriptor,
+            protocol_revision: 9,
+            kid: key.key_id,
+            alg: key.algorithm,
+            transcript: possession_transcript(digest, thumbprint, key.algorithm)
+          }
+        end)
+
+      {:ok, requests}
+    end
+  end
+
+  defp unsigned_possession_claims({:object, members} = value) do
+    definition = definition(8)
+
+    with {"protocol_revision", {:integer, 9}} <- List.keyfind(members, "protocol_revision", 0),
+         {:ok, payload} <- Schema.validate(definition, value) do
+      extract(payload, nil)
+    else
+      {:error, %Error{}} = error -> error
+      _other -> descriptor_error()
+    end
+  end
+
+  defp unsigned_possession_claims(_value), do: descriptor_error()
+
+  defp possession_key_shapes(keys) do
+    if Enum.all?(keys, fn {_thumbprint, key} ->
+         Signature.valid_key?(key.public_key, key.algorithm)
+       end),
+       do: :ok,
+       else: key_error()
+  end
+
   @doc "Return the descriptor's domain-separated content digest."
   @spec digest(t()) :: binary()
+  def digest(%__MODULE__{protocol_revision: 9, envelope: %CompactJws{payload: {:object, _} = payload}}),
+    do: content_digest(payload)
+
   def digest(%__MODULE__{envelope: %CompactJws{payload_bytes: bytes}}),
     do: :party_descriptor_content |> Digest.hash(bytes) |> Digest.to_tagged()
+
+  defp content_digest({:object, members}) do
+    claims = {:object, List.keydelete(members, "possession_proofs", 0)}
+    {:ok, bytes} = Canonicalization.encode(claims)
+    :party_descriptor_content |> Digest.hash(bytes) |> Digest.to_tagged()
+  end
+
+  defp possession_transcript(digest, thumbprint, algorithm) do
+    {:ok, bytes} =
+      Canonicalization.encode_plain(%{
+        "descriptor_digest" => digest,
+        "algorithm" => algorithm,
+        "key_thumbprint" => thumbprint
+      })
+
+    "charter-agreement-protocol/descriptor-possession" <> <<0>> <> bytes
+  end
+
+  defp possession_keys(descriptor) do
+    descriptor.verification_keys
+    |> Enum.filter(&(&1.status == :active))
+    |> Enum.map(&{key_thumbprint(&1), &1})
+    |> Enum.sort_by(&elem(&1, 0))
+  end
+
+  defp verify_possession(%{protocol_revision: 9} = descriptor, profile) do
+    keys = possession_keys(descriptor)
+    proofs = descriptor.possession_proofs
+
+    if Enum.map(proofs, &elem(&1, 0)) == Enum.map(keys, &elem(&1, 0)) do
+      digest = digest(descriptor)
+
+      Enum.reduce_while(Enum.zip(keys, proofs), :ok, fn
+        {{thumbprint, key}, {_same_thumbprint, signature}}, :ok ->
+          case verify_proof(digest, thumbprint, key, signature, profile) do
+            :ok -> {:cont, :ok}
+            error -> {:halt, error}
+          end
+      end)
+    else
+      possession_error()
+    end
+  end
+
+  defp verify_possession(_descriptor, _profile), do: :ok
+
+  defp verify_proof(digest, thumbprint, key, signature, profile) do
+    message = possession_transcript(digest, thumbprint, key.algorithm)
+
+    if key.algorithm in profile.algorithms do
+      case Signature.verify(message, signature, key.public_key, key.algorithm) do
+        :ok -> :ok
+        {:error, %Error{code: :algorithm_unsupported_on_substrate}} = error -> error
+        {:error, %Error{}} -> possession_error()
+      end
+    else
+      {:error, Error.new(:algorithm_outside_profile, ["party_descriptor", "possession_proofs"])}
+    end
+  end
+
+  defp possession_error,
+    do: {:error, Error.new(:descriptor_possession_invalid, ["party_descriptor", "possession_proofs"])}
 
   @doc "Verify one descriptor at genesis or against an already verified predecessor."
   @spec verify(term(), nil | DescriptorFacts.t(), Limits.t()) ::
@@ -297,27 +452,46 @@ defmodule CharterAgreementProtocol.PartyDescriptor do
   to this descriptor, each before its own signature is checked and before
   its `kid` is looked up.
   """
-  @spec verify(term(), nil | DescriptorFacts.t(), Limits.t(), Profile.t()) ::
+  @spec verify(term(), nil | DescriptorFacts.t(), Limits.t(), Profile.t() | keyword()) ::
           {:ok, DescriptorFacts.t()} | {:error, Error.t()}
-  def verify(compact, predecessor, %Limits{} = limits, %Profile{} = profile) do
+  @spec verify(term(), nil | DescriptorFacts.t(), Limits.t(), Profile.t(), keyword()) ::
+          {:ok, DescriptorFacts.t()} | {:error, Error.t()}
+  def verify(compact, predecessor, limits, profile, options \\ [])
+
+  def verify(compact, predecessor, limits, options, []) when is_list(options),
+    do: verify(compact, predecessor, limits, Profile.full(), options)
+
+  def verify(compact, predecessor, %Limits{} = limits, profile, options) do
     cond do
-      not Limits.valid?(limits) -> invalid_limits()
-      not Profile.valid?(profile) -> {:error, Error.new(:invalid_profile, ["profile"])}
-      true -> do_verify(compact, predecessor, limits, profile)
+      not Limits.valid?(limits) ->
+        invalid_limits()
+
+      not Profile.valid?(profile) ->
+        {:error, Error.new(:invalid_profile, ["profile"])}
+
+      true ->
+        with {:ok, checkpoint} <- DescriptorChain.checkpoint_option(options),
+             {:ok, facts} <- do_verify(compact, predecessor, limits, profile),
+             :ok <- check_lineage_checkpoint(facts, checkpoint, limits) do
+          {:ok, facts}
+        end
     end
   end
 
-  # Any %Profile{} reached the main clause; here the profile is never a
-  # valid one, so the honest outcome is invalid_profile (matching Chain's
-  # limits-then-profile precedence) whenever the limits themselves are valid.
-  def verify(_compact, _predecessor, %Limits{} = limits, _profile) do
-    if Limits.valid?(limits),
-      do: {:error, Error.new(:invalid_profile, ["profile"])},
-      else: invalid_limits()
-  end
-
-  def verify(_compact, _predecessor, _limits, _profile),
+  def verify(_compact, _predecessor, _limits, _profile, _options),
     do: {:error, Error.new(:invalid_type, ["limits"])}
+
+  defp check_lineage_checkpoint(_facts, nil, _limits), do: :ok
+
+  defp check_lineage_checkpoint(facts, checkpoint, limits) do
+    ancestry =
+      Enum.map(facts.lineage, fn compact ->
+        {:ok, descriptor} = decode_structure(compact, limits)
+        digest(descriptor)
+      end)
+
+    DescriptorChain.check_checkpoint(ancestry, checkpoint)
+  end
 
   @doc false
   @spec verify_chain_view([term()], Limits.t()) ::
@@ -355,6 +529,7 @@ defmodule CharterAgreementProtocol.PartyDescriptor do
          :ok <- unique_active_keys(keys),
          :ok <- unique_key_material(keys, protocol_revision),
          {:ok, scopes} <- decode_scopes(values["signing_scopes"], keys),
+         {:ok, proofs} <- decode_proofs(values["possession_proofs"]),
          {:ok, hints} <- attestation_hints(values["attestation_hints"]),
          {:ok, extension_outcome} <-
            Extension.validate(values["extensions"], :party_descriptor),
@@ -368,6 +543,7 @@ defmodule CharterAgreementProtocol.PartyDescriptor do
          prev_descriptor_digest: previous,
          next_key_commitment: promise,
          signing_scopes: scopes,
+         possession_proofs: proofs,
          verification_keys: keys,
          attestation_hints: hints,
          extensions: values["extensions"],
@@ -378,6 +554,22 @@ defmodule CharterAgreementProtocol.PartyDescriptor do
     else
       {:error, %Error{} = error} -> {:error, error}
     end
+  end
+
+  defp decode_proofs(nil), do: {:ok, nil}
+
+  defp decode_proofs({:array, values}) do
+    Enum.reduce_while(values, {:ok, []}, fn {:object, fields}, {:ok, proofs} ->
+      fields = Map.new(fields)
+      {:string, thumbprint} = Map.fetch!(fields, "key_thumbprint")
+      {:string, encoded} = Map.fetch!(fields, "signature")
+
+      case Base64Url.decode(encoded) do
+        {:ok, signature} -> {:cont, {:ok, [{thumbprint, signature} | proofs]}}
+        _error -> {:halt, possession_error()}
+      end
+    end)
+    |> reverse_keys()
   end
 
   defp verification_keys({:array, values}, protocol_revision) do
@@ -420,6 +612,13 @@ defmodule CharterAgreementProtocol.PartyDescriptor do
   # The key-grammar gate mirrors the alg-name binding rule one layer down: an
   # ML-DSA key inside a revision-1 or revision-2 descriptor rejects, because no
   # honest producer could have minted it (docs/adr/0004-ml-dsa-admission.md).
+  defp key_revision_gate(algorithm, 9) do
+    case Algorithm.key_row_for(algorithm) do
+      %{issuance: :emit} -> :ok
+      _other -> {:error, :key_invalid}
+    end
+  end
+
   defp key_revision_gate("Ed25519", _protocol_revision), do: :ok
 
   defp key_revision_gate(_ml_dsa, protocol_revision) when protocol_revision >= 3, do: :ok
@@ -440,7 +639,7 @@ defmodule CharterAgreementProtocol.PartyDescriptor do
       else: descriptor_error()
   end
 
-  defp unique_key_material(keys, 8) do
+  defp unique_key_material(keys, revision) when revision in [8, 9] do
     thumbprints = active_thumbprints(keys)
     if thumbprints == Enum.uniq(thumbprints), do: :ok, else: descriptor_error()
   end
@@ -473,7 +672,7 @@ defmodule CharterAgreementProtocol.PartyDescriptor do
   defp open_commitment(_descriptor, nil), do: :ok
 
   defp open_commitment(descriptor, promise) do
-    with 8 <- descriptor.protocol_revision,
+    with revision when revision in [8, 9] <- descriptor.protocol_revision,
          {:ok, expected} <- Digest.from_tagged(promise),
          true <- Digest.equal?(expected, commitment_digest(descriptor.verification_keys)) do
       :ok
@@ -505,7 +704,7 @@ defmodule CharterAgreementProtocol.PartyDescriptor do
           {:ok, map()} | {:error, Error.t()}
   def prepare(compact, predecessor, limits, profile) do
     with {:ok, verified_predecessor} <- verify_predecessor(predecessor, limits, profile),
-         {:ok, descriptor} <- decode(compact, limits),
+         {:ok, descriptor} <- decode_structure(compact, limits),
          {:ok, prepared} <- prepare_decoded(descriptor, compact, verified_predecessor, profile) do
       {:ok, Map.put(prepared, :verify_with, verified_predecessor)}
     end
@@ -513,7 +712,8 @@ defmodule CharterAgreementProtocol.PartyDescriptor do
 
   defp prepare_decoded(descriptor, compact, predecessor, profile) do
     with {:ok, party_id, keys, lineage} <-
-           verification_context(descriptor, predecessor, compact, profile) do
+           verification_context(descriptor, predecessor, compact, profile),
+         :ok <- verify_possession(descriptor, profile) do
       scope_status = predecessor_scope(predecessor, descriptor.envelope.kid)
 
       {:ok,
@@ -630,7 +830,7 @@ defmodule CharterAgreementProtocol.PartyDescriptor do
 
   defp decode_chain_entries(compacts, limits) do
     Enum.reduce_while(compacts, {:ok, []}, fn compact, {:ok, entries} ->
-      case decode(compact, limits) do
+      case decode_structure(compact, limits) do
         {:ok, descriptor} ->
           entry = %{compact: compact, descriptor: descriptor, digest: digest(descriptor)}
           {:cont, {:ok, [entry | entries]}}
@@ -684,6 +884,12 @@ defmodule CharterAgreementProtocol.PartyDescriptor do
     cond do
       failures == [] ->
         {:ok, additions}
+
+      Enum.all?(failures, &(&1.code == :descriptor_revision_downgrade)) ->
+        {:error, hd(failures)}
+
+      Enum.all?(failures, &(&1.code == :descriptor_possession_invalid)) ->
+        {:error, hd(failures)}
 
       Enum.any?(failures, &(not honest_failure?(&1))) ->
         chain_error()
@@ -828,7 +1034,7 @@ defmodule CharterAgreementProtocol.PartyDescriptor do
   end
 
   defp verify_one(compact, predecessor, limits, profile) do
-    with {:ok, descriptor} <- decode(compact, limits) do
+    with {:ok, descriptor} <- decode_structure(compact, limits) do
       verify_decoded(descriptor, compact, predecessor, profile)
     end
   end
@@ -868,7 +1074,8 @@ defmodule CharterAgreementProtocol.PartyDescriptor do
     if descriptor.descriptor_number == expected_number and
          descriptor.prev_descriptor_digest == predecessor.descriptor_digest and
          descriptor.party_id == predecessor.party_id do
-      with :ok <- CompactJws.admit(descriptor.envelope, profile),
+      with :ok <- successor_revision(descriptor, predecessor),
+           :ok <- CompactJws.admit(descriptor.envelope, profile),
            :ok <- open_commitment(descriptor, predecessor.descriptor.next_key_commitment) do
         {:ok, predecessor.party_id,
          active_keys(predecessor.descriptor.verification_keys, descriptor.envelope.kid),
@@ -881,6 +1088,14 @@ defmodule CharterAgreementProtocol.PartyDescriptor do
 
   defp verification_context(_descriptor, _predecessor, _compact, _profile), do: chain_error()
 
+  defp successor_revision(%{protocol_revision: revision}, %{protocol_revision: 9})
+       when revision < 9,
+       do:
+         {:error,
+          Error.new(:descriptor_revision_downgrade, ["party_descriptor", "protocol_revision"])}
+
+  defp successor_revision(_descriptor, _predecessor), do: :ok
+
   defp active_keys(keys, kid) do
     Enum.filter(keys, &(&1.key_id == kid and &1.status == :active))
   end
@@ -890,6 +1105,7 @@ defmodule CharterAgreementProtocol.PartyDescriptor do
       Facts.build(DescriptorFacts, %{
         descriptor: descriptor,
         descriptor_digest: digest(descriptor),
+        envelope_digest: CompactJws.envelope_digest(descriptor.envelope),
         protocol_revision: descriptor.protocol_revision,
         alg: descriptor.envelope.alg,
         party_id: party_id,

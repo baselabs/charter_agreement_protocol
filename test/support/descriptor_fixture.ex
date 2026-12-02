@@ -73,7 +73,11 @@ defmodule CharterAgreementProtocol.DescriptorFixture do
     message = protected_segment <> "." <> payload_segment
     signature = :crypto.sign(:eddsa, :none, message, [signing_private, :ed25519])
     compact = message <> "." <> Base64Url.encode(signature)
-    digest = :party_descriptor_content |> Digest.hash(payload_bytes) |> Digest.to_tagged()
+    content_bytes = if claims["protocol_revision"] == 9,
+      do: canonical!(Map.delete(claims, "possession_proofs")),
+      else: payload_bytes
+
+    digest = :party_descriptor_content |> Digest.hash(content_bytes) |> Digest.to_tagged()
 
     %{
       compact: compact,

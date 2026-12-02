@@ -4,12 +4,9 @@ defmodule CharterAgreementProtocol.Receipt do
 
   CAP never authorizes.
 
-  Chain context re-verifies the retained artifact set, verifies the issuing
-  party signature, and compares the claimed revision with governance at the
-  caller-authored receipt instant. Revision-only context cannot resolve a
-  charter key or governance view. Its facts add `:signature` to `not_verified`
-  and report governance as undetermined. A bare revision-8 charter also
-  adds `:ownership` to `not_verified`.
+  Verification rechecks the retained artifact set, resolves the issuing key,
+  and compares the named revision with the governing revision at the issuer's
+  signed occurrence time. Decoding reads the receipt claims.
 
   Only revisions that meet their acceptance rules contribute role-to-descriptor
   mappings in chain context. Proposed revision bytes are unauthenticated data
@@ -200,31 +197,31 @@ defmodule CharterAgreementProtocol.Receipt do
                 ]
               )
 
-  @doc "Verify one attached receipt against revision-only or full-chain context."
-  @spec verify(term(), ChainFacts.t() | CharterRevision.t(), Limits.t()) ::
+  @doc "Verify one attached receipt against verified chain facts."
+  @spec verify(term(), ChainFacts.t(), Limits.t()) ::
           {:ok, ReceiptFacts.t()} | {:error, Error.t()}
-  @spec verify(term(), ChainFacts.t() | CharterRevision.t(), Limits.t(), Profile.t()) ::
+  @spec verify(term(), ChainFacts.t(), Limits.t(), Profile.t() | keyword()) ::
           {:ok, ReceiptFacts.t()} | {:error, Error.t()}
-  def verify(compact, context, limits, profile \\ Profile.full())
+  @spec verify(term(), ChainFacts.t(), Limits.t(), Profile.t(), keyword()) ::
+          {:ok, ReceiptFacts.t()} | {:error, Error.t()}
+  def verify(compact, context, limits, profile \\ Profile.full(), options \\ [])
 
-  def verify(compact, context, %Limits{} = limits, profile)
-      when is_struct(context, ChainFacts) or is_struct(context, CharterRevision) do
-    cond do
-      not Limits.valid?(limits) -> invalid_limits()
-      not Profile.valid?(profile) -> {:error, Error.new(:invalid_profile, ["profile"])}
-      true -> do_verify(compact, context, limits, profile)
+  def verify(compact, context, limits, options, []) when is_list(options),
+    do: verify(compact, context, limits, Profile.full(), options)
+
+  def verify(compact, context, %Limits{} = limits, profile, options) do
+    with :ok <- Limits.check(limits),
+         :ok <- Profile.check(profile),
+         {:ok, observed_at} <- Timestamp.observation(options) do
+      case context do
+        %ChainFacts{} -> do_verify(compact, context, limits, profile, observed_at)
+        %CharterRevision{} -> signature_unverifiable()
+        _other -> invalid_type()
+      end
     end
   end
 
-  def verify(_compact, _context, %Limits{} = limits, profile) do
-    cond do
-      not Limits.valid?(limits) -> invalid_limits()
-      not Profile.valid?(profile) -> {:error, Error.new(:invalid_profile, ["profile"])}
-      true -> invalid_type()
-    end
-  end
-
-  def verify(_compact, _context, _limits, _profile), do: invalid_type()
+  def verify(_compact, _context, _limits, _profile, _options), do: invalid_type()
 
   @doc "Inspect a receipt against raw retained chain artifacts and an optional grant digest."
   @spec inspect(term(), ArtifactSet.t(), binary() | nil, Limits.t(), Profile.t()) ::
@@ -234,7 +231,7 @@ defmodule CharterAgreementProtocol.Receipt do
          :ok <- Profile.check(profile),
          :ok <- check_grant_reference(grant_reference),
          {:ok, chain} <- Chain.verify_set(artifact_set, limits, profile),
-         {:ok, prepared} <- prepare_verified_receipt(compact, {:chain, chain}, limits, profile),
+         {:ok, prepared} <- prepare_verified_receipt(compact, chain, limits, profile),
          {:ok, {public, algorithm}} <- verify_prepared_signature(prepared, profile) do
       key = %{
         "algorithm" => algorithm,
@@ -248,7 +245,7 @@ defmodule CharterAgreementProtocol.Receipt do
         prepared.artifact,
         chain,
         key,
-        prepared.projection.deployment_digest_matched,
+        prepared.projection.named_revision == :accepted,
         prepared.scope.scope_status,
         grant_reference
       )
@@ -265,32 +262,20 @@ defmodule CharterAgreementProtocol.Receipt do
 
   defp check_grant_reference(_reference), do: invalid_type()
 
-  @doc false
-  @spec decode_for_signing(term(), Limits.t()) :: {:ok, t()} | {:error, Error.t()}
-  def decode_for_signing(compact, %Limits{} = limits) when is_binary(compact) do
-    if Limits.valid?(limits), do: decode(compact, limits), else: invalid_limits()
-  end
-
-  def decode_for_signing(_compact, %Limits{} = limits) do
-    if Limits.valid?(limits), do: invalid_type(), else: invalid_limits()
-  end
-
-  def decode_for_signing(_compact, _limits), do: invalid_type()
-
   @doc "Return a Receipt's domain-separated content digest."
   @spec digest(t()) :: binary()
   def digest(%__MODULE__{envelope: %CompactJws{payload_bytes: bytes}}),
     do: :receipt_content |> Digest.hash(bytes) |> Digest.to_tagged()
 
-  defp do_verify(compact, context, limits, profile) do
+  defp do_verify(compact, context, limits, profile, observed_at) do
     with {:ok, prepared} <- prepare_receipt(compact, context, limits, profile),
-         {:ok, _key} <- verify_prepared_signature(prepared, profile) do
-      facts(prepared.artifact, prepared.projection, prepared.context, prepared.scope)
+         {:ok, key} <- verify_prepared_signature(prepared, profile) do
+      facts(prepared, key, observed_at)
     end
   end
 
   @doc false
-  @spec prepare(term(), ChainFacts.t() | CharterRevision.t(), Limits.t(), Profile.t()) ::
+  @spec prepare(term(), ChainFacts.t(), Limits.t(), Profile.t()) ::
           {:ok, map()} | {:error, Error.t()}
   def prepare(compact, context, limits, profile) do
     with {:ok, prepared} <- prepare_receipt(compact, context, limits, profile) do
@@ -298,14 +283,14 @@ defmodule CharterAgreementProtocol.Receipt do
     end
   end
 
-  defp prepare_context(%{context: {:revision, %CharterRevision{protocol_revision: 8}}}),
-    do: {:error, Error.new(:signing_refused, ["signing_input", "context"])}
-
-  defp prepare_context(prepared) do
-    if prepared.keys not in [:unnamed, []] and prepared.holder_keys == [],
+  defp prepare_context(%{projection: %{named_revision: :accepted}} = prepared) do
+    if prepared.keys != [] and prepared.holder_keys == [],
       do: claims_error(),
       else: {:ok, %{prepared | keys: prepared.holder_keys}}
   end
+
+  defp prepare_context(_prepared),
+    do: {:error, Error.new(:signing_refused, ["signing_input", "context"])}
 
   defp prepare_receipt(compact, context, limits, profile) do
     with {:ok, context} <- reverify_context(context, limits, profile) do
@@ -324,7 +309,7 @@ defmodule CharterAgreementProtocol.Receipt do
          artifact: receipt,
          projection: Map.put(projection, :holder_match, holder_match),
          context: verified_context,
-         verify_with: elem(verified_context, 1),
+         verify_with: verified_context,
          keys: keys,
          holder_keys: holder_keys,
          scope: scope
@@ -332,10 +317,7 @@ defmodule CharterAgreementProtocol.Receipt do
     end
   end
 
-  defp context_keys({:revision, _revision}, _receipt),
-    do: {:unnamed, :unnamed, :not_evaluated, SigningScope.unverified()}
-
-  defp context_keys({:chain, chain}, receipt) do
+  defp context_keys(chain, receipt) do
     accepted = Enum.filter(chain.revision_facts, &(&1.acceptance_status == :accepted))
 
     recognized = Enum.find(accepted, &(&1.revision_digest == receipt.revision_digest))
@@ -358,7 +340,7 @@ defmodule CharterAgreementProtocol.Receipt do
   defp receipt_scope(_revision, [%DescriptorFacts{descriptor: descriptor}], kid, role),
     do: SigningScope.for_key(descriptor, kid, role, "receipt")
 
-  defp verify_prepared_signature(%{keys: :unnamed}, _profile), do: {:ok, nil}
+  defp receipt_scope(_revision, _descriptors, _kid, _role), do: SigningScope.unverified()
 
   defp verify_prepared_signature(
          %{artifact: receipt, keys: keys, holder_keys: holders},
@@ -379,7 +361,9 @@ defmodule CharterAgreementProtocol.Receipt do
 
   defp holder_signature?({key, status}, holders), do: status == :ok and key in holders
 
-  defp decode(compact, limits) do
+  @doc "Decode a receipt's canonical claims without authenticating its signer."
+  @spec decode(term(), Limits.t()) :: {:ok, t()} | {:error, Error.t()}
+  def decode(compact, limits) do
     with {:ok, envelope} <- CompactJws.parse(compact, "cap+receipt", limits),
          {:ok, payload} <- Schema.validate(@definition, envelope.payload) do
       extract(payload, envelope)
@@ -465,20 +449,11 @@ defmodule CharterAgreementProtocol.Receipt do
     if Timestamp.compare(recorded_at, occurred_at) in [:eq, :gt], do: :ok, else: receipt_error()
   end
 
-  defp reverify_context(%CharterRevision{canonical_bytes: bytes} = supplied, limits, profile) do
-    with {:ok, revision} <- CharterRevision.decode(bytes, limits),
-         :ok <- CharterRevision.admit(revision, profile) do
-      if Retained.compatible?(supplied, revision),
-        do: {:ok, {:revision, revision}},
-        else: invalid_type()
-    end
-  end
-
   defp reverify_context(%ChainFacts{} = facts, limits, profile) do
     with {:ok, artifacts} <- Retained.chain(facts),
          {:ok, verified} <- Chain.verify_set(artifacts, limits, profile) do
       if Retained.compatible?(facts, verified),
-        do: {:ok, {:chain, verified}},
+        do: {:ok, verified},
         else: invalid_type()
     else
       :error -> invalid_type()
@@ -488,28 +463,22 @@ defmodule CharterAgreementProtocol.Receipt do
 
   defp reverify_context(_supplied, _limits, _profile), do: invalid_type()
 
-  defp project(receipt, {:revision, revision}) do
-    with :ok <- recognized_claims(receipt, revision) do
+  defp project(receipt, chain) do
+    with {:ok, named, deployment_matched?} <- named_revision(receipt, chain) do
       {:ok,
-       %{chain_conflict: :none, governing_match: :undetermined, deployment_digest_matched: true}}
+       %{
+         view_fork: if(chain.chain_topology == :forked, do: :forked, else: :none),
+         named_revision: named,
+         governing_match: governing_match(chain, receipt),
+         deployment_digest_matched: deployment_matched?
+       }}
     end
   end
 
-  defp project(receipt, {:chain, chain}) do
-    case Enum.find(
-           chain.revision_facts,
-           &(&1.acceptance_status == :accepted and
-               &1.revision_digest == receipt.revision_digest)
-         ) do
-      %RevisionFacts{revision: revision} ->
-        with :ok <- recognized_claims(receipt, revision) do
-          {:ok,
-           %{
-             chain_conflict: chain_conflict(chain, false),
-             governing_match: governing_match(chain, receipt),
-             deployment_digest_matched: true
-           }}
-        end
+  defp named_revision(receipt, chain) do
+    case Enum.find(chain.revision_facts, &(&1.revision_digest == receipt.revision_digest)) do
+      %RevisionFacts{revision: revision, acceptance_status: status} ->
+        with :ok <- recognized_claims(receipt, revision), do: {:ok, status, status == :accepted}
 
       nil ->
         unknown_projection(receipt, chain)
@@ -546,21 +515,15 @@ defmodule CharterAgreementProtocol.Receipt do
     if receipt.charter_id == chain.charter_id and
          MapSet.member?(roles, receipt.issuing_party_role) and
          MapSet.member?(roles, receipt.agent_party_role) do
-      {:ok,
-       %{
-         chain_conflict: chain_conflict(chain, receipt.revision_number <= accepted_head),
-         governing_match: governing_match(chain, receipt),
-         deployment_digest_matched: false
-       }}
+      named =
+        if receipt.revision_number <= accepted_head,
+          do: :absent_at_or_below_head,
+          else: :absent_above_head
+
+      {:ok, named, false}
     else
       claims_error()
     end
-  end
-
-  defp chain_conflict(chain, unrecognized_at_accepted_number?) do
-    if chain.chain_topology == :forked or unrecognized_at_accepted_number?,
-      do: :fork_evidenced,
-      else: :none
   end
 
   defp chain_roles(chain) do
@@ -660,20 +623,22 @@ defmodule CharterAgreementProtocol.Receipt do
     end
   end
 
-  defp facts(receipt, projection, verified_context, scope) do
-    additions =
-      case verified_context do
-        {:revision, %CharterRevision{protocol_revision: 8}} -> [:signature, :ownership]
-        {:revision, _legacy} -> [:signature]
-        {:chain, _chain} -> []
-      end
+  defp facts(
+         %{artifact: receipt, projection: projection, context: chain, scope: scope},
+         {public, algorithm},
+         observed_at
+       ) do
+    key = %PartyDescriptor.VerificationKey{
+      key_id: receipt.envelope.kid,
+      algorithm: algorithm,
+      public_key: public,
+      status: :active
+    }
 
-    signing_key_id = if additions == [], do: receipt.envelope.kid, else: nil
-
-    Facts.build(
-      ReceiptFacts,
-      %{
+    with {:ok, thumbprint} <- PartyDescriptor.signer_thumbprint(key) do
+      Facts.build(ReceiptFacts, %{
         receipt_digest: digest(receipt),
+        envelope_digest: CompactJws.envelope_digest(receipt.envelope),
         protocol_revision: receipt.protocol_revision,
         alg: receipt.envelope.alg,
         charter_id: receipt.charter_id,
@@ -689,17 +654,32 @@ defmodule CharterAgreementProtocol.Receipt do
         outcome: receipt.outcome,
         occurred_at: receipt.occurred_at,
         recorded_at: receipt.recorded_at,
-        signing_key_id: signing_key_id,
+        signing_key_id: receipt.envelope.kid,
+        signing_key_thumbprint: thumbprint,
+        signing_key_descriptors: key_descriptors(chain, public, algorithm),
+        issuer_time_ordering: Timestamp.issuer_time_ordering(receipt.occurred_at, observed_at),
         scope_status: scope.scope_status,
         signer_thumbprint: scope.signer_thumbprint,
-        chain_conflict: projection.chain_conflict,
+        view_fork: projection.view_fork,
+        named_revision: projection.named_revision,
         governing_match: projection.governing_match,
         holder_match: projection.holder_match,
         deployment_digest_matched: projection.deployment_digest_matched,
         optional_extensions_retained: receipt.extension_outcome.optional_retained
-      },
-      additions
-    )
+      })
+    end
+  end
+
+  defp key_descriptors(chain, public, algorithm) do
+    points =
+      for history <- chain.descriptor_chains,
+          facts <- history.descriptors,
+          key <- facts.descriptor.verification_keys,
+          key.public_key == public and key.algorithm == algorithm do
+        {facts.descriptor_digest, facts.descriptor_position, key.status}
+      end
+
+    points |> Enum.uniq() |> Enum.sort()
   end
 
   defp decision("accepted"), do: :accepted
@@ -715,6 +695,6 @@ defmodule CharterAgreementProtocol.Receipt do
   defp claims_error,
     do: {:error, Error.new(:receipt_claims_mismatch, ["receipt", "claims"])}
 
-  defp invalid_limits, do: {:error, Error.new(:invalid_limits, ["limits"])}
+  defp signature_unverifiable, do: {:error, Error.new(:signature_unverifiable, ["receipt", "context"])}
   defp invalid_type, do: {:error, Error.new(:invalid_type, ["receipt"])}
 end

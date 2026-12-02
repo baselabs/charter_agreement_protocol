@@ -88,6 +88,18 @@ defmodule CharterAgreementProtocol.OptionValidationPropertyTest do
     end
   end
 
+  property "malformed observation and pin options return typed errors" do
+    check all(options <- improper_lists(), max_runs: 100) do
+      limits = Limits.default()
+
+      assert_invalid(CAP.verify_receipt("", nil, limits, options), :invalid_type)
+      assert_invalid(CAP.verify_descriptor("", nil, limits, options), :invalid_type)
+      assert_invalid(CAP.verify_descriptor_chain([""], limits, options), :invalid_type)
+      assert_invalid(CAP.verify_descriptor_publication("", limits, options), :invalid_type)
+      assert_invalid(CAP.verify_chain([], [], [], [], limits, options), :invalid_type)
+    end
+  end
+
   defp improper_lists do
     tuple(
       {list_of(member_of(["Ed25519", "EdDSA"]), min_length: 1),

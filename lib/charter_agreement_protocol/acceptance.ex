@@ -462,6 +462,7 @@ defmodule CharterAgreementProtocol.Acceptance do
       Facts.build(AcceptanceFacts, %{
         acceptance: acceptance,
         acceptance_digest: digest(acceptance),
+        envelope_digest: CompactJws.envelope_digest(acceptance.envelope),
         protocol_revision: acceptance.protocol_revision,
         alg: acceptance.envelope.alg,
         charter_id: acceptance.charter_id,
@@ -473,6 +474,8 @@ defmodule CharterAgreementProtocol.Acceptance do
         accepted_at: acceptance.accepted_at,
         signing_key_id: acceptance.envelope.kid,
         descriptor_position: descriptor.descriptor_position,
+        credit: if(descriptor.descriptor_position == :contested, do: :uncredited, else: :not_evaluated),
+        credit_reason: if(descriptor.descriptor_position == :contested, do: :descriptor_contested),
         scope_status: scope.scope_status,
         signer_thumbprint: scope.signer_thumbprint
       })

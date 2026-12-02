@@ -45,6 +45,38 @@ defmodule CharterAgreementProtocol.Timestamp do
     end
   end
 
+  @doc false
+  @spec observation(term()) :: {:ok, t() | nil} | {:error, Error.t()}
+  def observation([]), do: {:ok, nil}
+
+  def observation(observed_at: %__MODULE__{ordering_ticks: ticks, fraction: fraction} = at)
+      when is_integer(ticks) and ticks >= 0 and is_binary(fraction) and byte_size(fraction) <= 64 do
+    if Regex.match?(~r/\A[0-9]*\z/, fraction), do: {:ok, at}, else: observation_error()
+  end
+
+  def observation(observed_at: value) when is_binary(value) and byte_size(value) <= 64 do
+    case parse(value) do
+      {:ok, _timestamp} = result -> result
+      _error -> observation_error()
+    end
+  end
+
+  def observation(_options), do: observation_error()
+
+  @doc false
+  @spec issuer_time_ordering(t(), t() | nil) :: :before | :equal | :after | nil
+  def issuer_time_ordering(_claimed, nil), do: nil
+
+  def issuer_time_ordering(claimed, observed) do
+    case compare(claimed, observed) do
+      :lt -> :before
+      :eq -> :equal
+      :gt -> :after
+    end
+  end
+
+  defp observation_error, do: {:error, Error.new(:invalid_type, ["observed_at"])}
+
   defp build(year, month, day, hour, minute, second, fraction) do
     values = Enum.map([year, month, day, hour, minute, second], &String.to_integer/1)
     [year, month, day, hour, minute, second] = values

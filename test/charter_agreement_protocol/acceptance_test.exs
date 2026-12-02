@@ -200,7 +200,7 @@ defmodule CharterAgreementProtocol.AcceptanceTest do
              )
   end
 
-  test "retains superseded and contested descriptor positions without choosing freshness" do
+  test "common-prefix assent remains superseded in either descriptor topology" do
     issuer = DescriptorFixture.genesis()
     successor = DescriptorFixture.successor(issuer, 2)
     sibling = DescriptorFixture.successor(issuer, 2, key: DescriptorFixture.key(3, "sibling"))
@@ -208,7 +208,7 @@ defmodule CharterAgreementProtocol.AcceptanceTest do
 
     for {compacts, expected} <- [
           {[issuer.compact, successor.compact], :superseded},
-          {[issuer.compact, successor.compact, sibling.compact], :contested}
+          {[issuer.compact, successor.compact, sibling.compact], :superseded}
         ] do
       setup = setup_acceptance(issuer: issuer, acceptor: acceptor, compacts: compacts)
 

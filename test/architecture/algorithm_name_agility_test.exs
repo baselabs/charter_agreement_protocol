@@ -24,6 +24,7 @@ defmodule CharterAgreementProtocol.Architecture.AlgorithmNameAgilityTest do
     assert CAP.Algorithm.registry() == [
              %{
                name: "EdDSA",
+               issuance: :verify_only,
                min_protocol_revision: 1,
                key_algorithm: "Ed25519",
                public_key_bytes: 32,
@@ -31,6 +32,7 @@ defmodule CharterAgreementProtocol.Architecture.AlgorithmNameAgilityTest do
              },
              %{
                name: "Ed25519",
+               issuance: :emit,
                min_protocol_revision: 2,
                key_algorithm: "Ed25519",
                public_key_bytes: 32,
@@ -38,6 +40,7 @@ defmodule CharterAgreementProtocol.Architecture.AlgorithmNameAgilityTest do
              },
              %{
                name: "ML-DSA-44",
+               issuance: :verify_only,
                min_protocol_revision: 3,
                key_algorithm: "ML-DSA-44",
                public_key_bytes: 1312,
@@ -45,6 +48,7 @@ defmodule CharterAgreementProtocol.Architecture.AlgorithmNameAgilityTest do
              },
              %{
                name: "ML-DSA-65",
+               issuance: :emit,
                min_protocol_revision: 3,
                key_algorithm: "ML-DSA-65",
                public_key_bytes: 1952,
@@ -52,6 +56,7 @@ defmodule CharterAgreementProtocol.Architecture.AlgorithmNameAgilityTest do
              },
              %{
                name: "ML-DSA-87",
+               issuance: :emit,
                min_protocol_revision: 3,
                key_algorithm: "ML-DSA-87",
                public_key_bytes: 2592,
@@ -59,8 +64,8 @@ defmodule CharterAgreementProtocol.Architecture.AlgorithmNameAgilityTest do
              }
            ]
 
-    assert CAP.Algorithm.accepted_protocol_revisions() == [1, 2, 3, 8]
-    assert CAP.Algorithm.emissions() == %{"Ed25519" => 2, "ML-DSA-65" => 3}
+    assert CAP.Algorithm.accepted_protocol_revisions() == [1, 2, 3, 8, 9]
+    assert CAP.Algorithm.emissions() == %{"Ed25519" => 2, "ML-DSA-65" => 3, "ML-DSA-87" => 3}
     assert CAP.Algorithm.default_emission_name() == "Ed25519"
   end
 

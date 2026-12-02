@@ -8,6 +8,7 @@ defmodule CharterAgreementProtocol.ReceiptFacts do
   ## Fields
 
   - `receipt_digest`: the receipt's content digest.
+  - `envelope_digest`: the digest of the exact compact JWS bytes.
   - `charter_id`: the charter id the receipt names.
   - `revision_number` and `revision_digest`: the revision the receipt names.
   - `issuing_party_role`: the role of the party that signed the receipt.
@@ -23,17 +24,21 @@ defmodule CharterAgreementProtocol.ReceiptFacts do
   - `occurred_at` and `recorded_at`: the receipt's
     `CharterAgreementProtocol.Timestamp` values. `recorded_at` is never
     before `occurred_at`.
-  - `signing_key_id`: the `kid` that signed, when verified against chain
-    facts. `nil` against a single revision, where no signature is checked.
-  - `chain_conflict`: `:fork_evidenced` in a forked chain view or when the
-    receipt names a revision outside the accepted view at or below the
-    highest accepted number. Otherwise `:none`.
+  - `signing_key_id`: the `kid` that signed.
+  - `signing_key_thumbprint`: the resolved cryptographic key identity.
+  - `signing_key_descriptors`: sorted tuples of descriptor digest, descriptor
+    position, and declaration status for that key throughout the view.
+  - `view_fork`: `:forked` when the charter view has competing accepted
+    revisions, or `:none`.
+  - `named_revision`: `:accepted`, `:proposed`, `:absent_at_or_below_head`
+    or `:absent_above_head`, relative to the highest accepted revision number.
+  - `issuer_time_ordering`: the signed occurrence time compared with the
+    caller observation, or `nil` when the caller supplies no observation.
   - `holder_match`: issuing role ownership at the receipt instant, evaluated
     when the verified view contains an accepted assignment.
   - `governing_match`: the receipt's revision compared with the revision
     that governs at `occurred_at`: `:match`, `:mismatch` (including when
-    nothing governs), or `:undetermined` when the view is contested or the
-    context is a single revision.
+    nothing governs), or `:undetermined` when the view is contested.
   - `deployment_digest_matched`: `true` when the receipt's revision is in
     context and its `abp_bindings` bind `deployment_digest` to the agent
     role. `false` when the revision is not in your view.
@@ -43,8 +48,7 @@ defmodule CharterAgreementProtocol.ReceiptFacts do
     kept without validation, so a name here does not prove registration.
   - `protocol_revision`: the receipt's `protocol_revision`.
   - `scope_status`: `:not_required`, `:matched` or `:outside` for the
-    issuing role's descriptor in the named accepted revision. A bare or
-    unrecognized revision yields `:not_verified`.
+    issuing role's descriptor in the named accepted revision. A revision outside the accepted view yields `:not_verified`.
   - `signer_thumbprint`: the signing key's algorithm-and-public-key identity,
     or `nil` when scope cannot be resolved.
   - `alg`: the JWS `alg` it was signed with, such as `"Ed25519"`.
@@ -52,9 +56,7 @@ defmodule CharterAgreementProtocol.ReceiptFacts do
     `CharterAgreementProtocol.Facts.not_verified_floor/0` (`:tenancy`,
     `:live_policy`, `:authority`, `:effect_ownership`, `:execution`,
     `:billing`, `:evaluation_truth`, `:legal_validity`, `:term_satisfaction`,
-    `:view_completeness`, `:counterparty_view` and `:wall_clock`), plus
-    `:signature` when verified against a single revision and `:ownership`
-    for a bare revision-8 charter.
+    `:view_completeness`, `:counterparty_view` and `:wall_clock`).
 
   Digests are `"sha-256:<base64url>"` strings.
 
@@ -69,6 +71,7 @@ defmodule CharterAgreementProtocol.ReceiptFacts do
 
   @enforce_keys [
     :receipt_digest,
+    :envelope_digest,
     :charter_id,
     :revision_number,
     :revision_digest,
@@ -83,7 +86,11 @@ defmodule CharterAgreementProtocol.ReceiptFacts do
     :occurred_at,
     :recorded_at,
     :signing_key_id,
-    :chain_conflict,
+    :view_fork,
+    :named_revision,
+    :signing_key_thumbprint,
+    :signing_key_descriptors,
+    :issuer_time_ordering,
     :governing_match,
     :deployment_digest_matched,
     :optional_extensions_retained,
@@ -101,6 +108,7 @@ defmodule CharterAgreementProtocol.ReceiptFacts do
   @typedoc "Facts for one verified receipt. See the module doc for each field."
   @type t :: %__MODULE__{
           receipt_digest: binary(),
+          envelope_digest: binary(),
           charter_id: binary(),
           revision_number: pos_integer(),
           revision_digest: binary(),
@@ -114,10 +122,14 @@ defmodule CharterAgreementProtocol.ReceiptFacts do
           outcome: :effect_committed | :no_effect | :indeterminate,
           occurred_at: Timestamp.t(),
           recorded_at: Timestamp.t(),
-          signing_key_id: nil | binary(),
+          signing_key_id: binary(),
+          signing_key_thumbprint: binary(),
+          signing_key_descriptors: [{binary(), CharterAgreementProtocol.DescriptorFacts.position(), :active | :retired}],
+          issuer_time_ordering: :before | :equal | :after | nil,
           scope_status: :not_required | :matched | :outside | :not_verified,
           signer_thumbprint: binary() | nil,
-          chain_conflict: :none | :fork_evidenced,
+          view_fork: :none | :forked,
+          named_revision: :accepted | :proposed | :absent_at_or_below_head | :absent_above_head,
           governing_match: :match | :mismatch | :undetermined,
           holder_match: :match | :undetermined | :not_evaluated,
           deployment_digest_matched: boolean(),

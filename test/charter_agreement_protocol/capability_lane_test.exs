@@ -105,6 +105,7 @@ defmodule CharterAgreementProtocol.CapabilityLaneTest do
     predecessor = %DescriptorFacts{
       descriptor: decoded,
       descriptor_digest: digest,
+      envelope_digest: CharterAgreementProtocol.CompactJws.envelope_digest(decoded.envelope),
       party_id: digest,
       descriptor_number: 1,
       prev_descriptor_digest: nil,
@@ -144,7 +145,7 @@ defmodule CharterAgreementProtocol.CapabilityLaneTest do
              )
   end
 
-  test "preparation checks runtime support for every kind and bare revision receipts" do
+  test "preparation checks runtime support and requires chain facts for receipts" do
     %{"cases" => cases} = :json.decode(File.read!("priv/conformance/cases/signing-prepare.json"))
 
     for kind <- [:party_descriptor, :acceptance, :termination, :receipt] do
@@ -209,10 +210,7 @@ defmodule CharterAgreementProtocol.CapabilityLaneTest do
             Profile.full()
           )
 
-        if Capability.declared?("ML-DSA-65"),
-          do: assert(match?({:ok, _}, result)),
-          else:
-            assert(match?({:error, %Error{code: :algorithm_unsupported_on_substrate}}, result))
+        assert {:error, %Error{code: :signing_refused}} = result
       end
     end
   end

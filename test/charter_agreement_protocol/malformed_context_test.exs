@@ -130,7 +130,7 @@ defmodule CharterAgreementProtocol.MalformedContextTest do
       assert {:error, %Error{code: :invalid_type}} =
                verify.(acceptance, revision, context.descriptors, limits)
 
-      assert {:error, %Error{code: :invalid_type}} =
+      assert {:error, %Error{code: :signature_unverifiable}} =
                CAP.verify_receipt(context.receipt, revision, limits)
     end
 

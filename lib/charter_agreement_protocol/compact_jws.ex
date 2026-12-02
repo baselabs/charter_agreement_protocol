@@ -14,6 +14,7 @@ defmodule CharterAgreementProtocol.CompactJws do
     Base64Url,
     Canonicalization,
     Capability.Profile,
+    Digest,
     Error,
     Internal.IntegerClaims,
     Json,
@@ -116,6 +117,14 @@ defmodule CharterAgreementProtocol.CompactJws do
   def protocol_revision(%__MODULE__{payload: {:object, members}}) do
     {"protocol_revision", {:integer, revision}} = List.keyfind(members, "protocol_revision", 0)
     revision
+  end
+
+  @doc "Return the digest of the exact compact envelope bytes."
+  @spec envelope_digest(t()) :: binary()
+  def envelope_digest(%__MODULE__{message: message, signature: signature}) do
+    :compact_envelope
+    |> Digest.hash([message, ".", Base64Url.encode(signature)])
+    |> Digest.to_tagged()
   end
 
   @doc false
@@ -226,6 +235,9 @@ defmodule CharterAgreementProtocol.CompactJws do
   # pair. This is the one place header and payload coexist.
   defp bind_algorithm(alg, {:object, members}, typ) do
     case List.keyfind(members, "protocol_revision", 0) do
+      {"protocol_revision", {:integer, 9}} when typ != "cap+party" ->
+        protected_error()
+
       {"protocol_revision", {:integer, 8}}
       when typ not in ["cap+party", "cap+acceptance", "cap+termination"] ->
         protected_error()
