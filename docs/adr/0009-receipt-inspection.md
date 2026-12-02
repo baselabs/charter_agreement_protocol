@@ -10,13 +10,12 @@ explains which parts of the signed artifact and its context CAP reports.
 
 CAP never authorizes.
 
-Receipt verification establishes whether a receipt can be verified in a supplied
-view. An audit also needs the exact signed material, the key used, and separate
-answers for grant digest equality and agreement with the governing revision.
-Expose those answers through `inspect_receipt` in Elixir and `inspectReceipt`
-in TypeScript. Both take raw retained chain artifacts and an optional tagged
-grant digest supplied by the caller. The browser calls the TypeScript operation
-with the same inputs.
+Receipt verification establishes whether a receipt can be verified in a supplied view. An
+audit also needs the exact signed material, the key used, and separate answers for grant
+digest equality and agreement with the governing revision. Expose those answers through
+`inspect_receipt` in Elixir and `inspectReceipt` in TypeScript. Both take raw retained chain
+artifacts and an optional tagged grant digest supplied by the caller. The browser calls the
+TypeScript operation with the same inputs.
 
 Inspection reuses chain verification, receipt admission, and issuer signature
 and holder checks. It returns the existing error code if any check fails.

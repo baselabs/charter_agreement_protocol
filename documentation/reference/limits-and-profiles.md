@@ -72,16 +72,16 @@ A profile narrows two things:
 - `algorithms`: the protected-header `alg` names you accept;
 - `revisions`: the `protocol_revision` range you accept, as `{min, max}`.
 
-Both apply to every signed artifact a call verifies, and the revision range also
-applies to each Charter Revision, which is unsigned. That includes the context a
-standalone call verifies again: `verify_acceptance/5` and `verify_termination/5`
-check the supplied revision first, then each descriptor in the supplied chain, then
-the artifact; `verify_receipt/4` checks the chain view (as `verify_chain/6` does) or
-the bare revision, then the receipt. A receipt's envelope (its `alg` and
-`protocol_revision`) is admitted against the profile before any key is looked up,
-so it fails with the profile code even against a bare revision, where its signature
-stays unchecked, or when its `kid` names no key. A successor descriptor given to
-`verify_descriptor/4` has its predecessor history checked against the profile too.
+Both apply to every signed artifact a call verifies, and the revision range also applies to
+each Charter Revision, which is unsigned. That includes the context a standalone call
+verifies again: `verify_acceptance/5` and `verify_termination/5` check the supplied revision
+first, then each descriptor in the supplied chain, then the artifact; `verify_receipt/4`
+checks the chain view (as `verify_chain/6` does) or the bare revision, then the receipt.
+
+A receipt's envelope (its `alg` and `protocol_revision`) is admitted against the profile
+before any key is looked up, so it fails with the profile code even against a bare revision,
+where its signature stays unchecked, or when its `kid` names no key. A successor descriptor
+given to `verify_descriptor/4` has its predecessor history checked against the profile too.
 
 An artifact outside the profile fails with `:algorithm_outside_profile` or
 `:revision_outside_profile` before its own signature is checked, so it never reaches

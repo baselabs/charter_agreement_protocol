@@ -118,12 +118,13 @@ an observation. See the [security model](security-model.md).
 ## Try it
 
 The [charter tour notebook](../../tutorials/charter-tour.livemd) produces a receipt and
-verifies it as the counterparty would. The
-[fork-repair notebook](../../tutorials/fork-repair.livemd) verifies receipts inside an
-unresolved fork. A receipt that names a revision you hold reports
-`governing_match: :undetermined` with `chain_conflict: :fork_evidenced` because two
-branches compete at that instant. A receipt naming an unseen sibling at an
-accepted number also reports `chain_conflict: :fork_evidenced`.
+verifies it as the counterparty would. The [fork-repair
+notebook](../../tutorials/fork-repair.livemd) verifies receipts inside an unresolved fork.
+
+A receipt that names a revision you hold reports `governing_match: :undetermined` with
+`chain_conflict: :fork_evidenced` because two branches compete at that instant. A receipt
+naming an unseen sibling at an accepted number also reports `chain_conflict:
+:fork_evidenced`.
 
 ## Inspect a receipt
 

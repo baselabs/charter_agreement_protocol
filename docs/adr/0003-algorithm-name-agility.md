@@ -29,10 +29,9 @@ registry's direction is clear.
 CAP revision 1 closed the protected header's `alg` to exactly `EdDSA` (spec/core.md,
 protected header; `spec/schemas/compact-jws-protected-header.json`). The descriptor key
 grammar already named keys by the fully specified `algorithm: "Ed25519"`. The split in
-naming is only JOSE registration history. RFC 9864's `Ed25519` is exactly the
-operation CAP already performed: the same curve and the same signature. Keys are
-closed to 32-byte Ed25519 with no Ed448 path, so there is no second cryptographic
-operation.
+naming is only JOSE registration history. RFC 9864's `Ed25519` is exactly the operation CAP
+already performed: the same curve and the same signature. Keys are closed to 32-byte Ed25519
+with no Ed448 path, so there is no second cryptographic operation.
 
 A new protocol entering standardization while minting a deprecated identifier invites
 the same review comment every time. The event that would make the change urgent

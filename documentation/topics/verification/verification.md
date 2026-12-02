@@ -125,11 +125,10 @@ evidence, but they no longer compete. Nothing in CAP orders digests to break a t
 
 Pass the unchanged `ChainFacts` from `verify_chain` and an instant to
 `governing_revision/2`. The instant can be a UTC `DateTime` or a
-`CharterAgreementProtocol.Timestamp`. CAP checks the supplied facts against
-a view rebuilt from the retained artifacts. If they agree, the query returns
-`{:ok, digest}`, `{:ok, :contested}` or `{:ok, :none}`. It returns
-`:invalid_type` for inconsistent facts or a verification error if an
-artifact fails verification.
+`CharterAgreementProtocol.Timestamp`. CAP checks the supplied facts against a view rebuilt
+from the retained artifacts. If they agree, the query returns `{:ok, digest}`, `{:ok,
+:contested}` or `{:ok, :none}`. It returns `:invalid_type` for inconsistent facts or a
+verification error if an artifact fails verification.
 
 It considers accepted, non-superseded revisions that are in effect at that instant.
 A revision is in effect from `effective_from` (inclusive) to `effective_until`
@@ -189,13 +188,14 @@ prove your view is complete. A verifier still checks everything it receives.
 
 ## Repairing a contested view
 
-To repair a contested view, meet the acceptance rules of a later revision
-that covers every competing branch: each competing revision is either an ancestor of the new one
-through `prev_revision_digest` or listed in its `supersedes`. Descending from one
-branch and superseding the other is enough; listing every sibling in `supersedes` also
-works. The [fork-repair notebook](../../tutorials/fork-repair.livemd) runs one repair
-from start to finish: the equivocation evidence, the contested answer, the repair
-revision and its two acceptances, and the single governing digest afterward.
+To repair a contested view, meet the acceptance rules of a later revision that covers every
+competing branch: each competing revision is either an ancestor of the new one through
+`prev_revision_digest` or listed in its `supersedes`. Descending from one branch and
+superseding the other is enough; listing every sibling in `supersedes` also works.
+
+The [fork-repair notebook](../../tutorials/fork-repair.livemd) runs one repair from start to
+finish: the equivocation evidence, the contested answer, the repair revision and its two
+acceptances, and the single governing digest afterward.
 
 The governing answer is also per instant. If a competing revision's
 `effective_until` passes, later instants can have a single governing revision without

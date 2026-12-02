@@ -22,15 +22,16 @@ Windows developers use WSL2, which is the Linux path.
 
 ## Context
 
-Before this decision the toolchain identity lived outside the repository. There was
-no `.tool-versions`, no `config/`, and the only floor declaration was the CI matrix. A
-checkout built with whatever Elixir and OTP happened to be installed and compiled,
-with no warning. The 0.3.1 floor statement (OTP 28.1 or later with OpenSSL 3.5 or
-later linked) named the ML-DSA runtime requirement but no supported set of OTP major
-versions. The Elixir requirement `~> 1.20` was also stricter than reality: the signer
-package had shown (and shipped in v0.3.3) that CAP compiles and its full check suite
-runs on 1.19.x. Mix does not enforce a dependency's `:elixir` requirement, so
-consumers on 1.19.x already compiled CAP anyway.
+Before this decision the toolchain identity lived outside the repository. There was no
+`.tool-versions`, no `config/`, and the only floor declaration was the CI matrix. A checkout
+built with whatever Elixir and OTP happened to be installed and compiled, with no warning.
+
+The 0.3.1 floor statement (OTP 28.1 or later with OpenSSL 3.5 or later linked) named the
+ML-DSA runtime requirement but no supported set of OTP major versions. The Elixir
+requirement `~> 1.20` was also stricter than reality: the signer package had shown (and
+shipped in v0.3.3) that CAP compiles and its full check suite runs on 1.19.x. Mix does not
+enforce a dependency's `:elixir` requirement, so consumers on 1.19.x already compiled CAP
+anyway.
 
 Findings (September 16, 2026):
 

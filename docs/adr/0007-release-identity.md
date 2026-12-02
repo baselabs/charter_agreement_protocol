@@ -99,14 +99,14 @@ runner. Verdicts must agree, except for an enumerated allowlist of changes keyed
 The published claim says only what the check shows: finite evidence over named inputs,
 never a proof that all inputs behave the same.
 
-The reverse check runs the candidate corpus through each published baseline.
-Compatibility witnesses name the baseline, entry point, operation, and case
-IDs. Verdict changes record the exact status or error code on each side.
-Successful cases are compared in the canonical output shape for their surface.
-An `output_change` with direction `green_to_green` records both successful
-outputs in the witness's `outputs.before` and `outputs.after` members. This
-records facts changes as compatibility evidence under the existing rules for
-the verification-semantics identity.
+The reverse check runs the candidate corpus through each published baseline. Compatibility
+witnesses name the baseline, entry point, operation, and case IDs. Verdict changes record
+the exact status or error code on each side. Successful cases are compared in the canonical
+output shape for their surface.
+
+An `output_change` with direction `green_to_green` records both successful outputs in the
+witness's `outputs.before` and `outputs.after` members. This records facts changes as
+compatibility evidence under the existing rules for the verification-semantics identity.
 
 The corpus loader gains an explicit historical mode. It keeps every integrity check
 on the corpus itself (self-digest, per-file hashes, file set, count reconciliation)
@@ -123,29 +123,31 @@ public-key algorithm. It tests the operation itself, not the runtime's claim abo
 itself. The linked crypto library is reported for information only. The TypeScript
 verifier answers the same way, with the same pinned bytes.
 
-`:algorithm_unsupported_on_substrate` is a diagnostic local to the implementation, not
-a protocol verdict. It is outside the conformance verdicts and outside the report
-bytes that two verifiers must agree on. It means the signature could not be checked:
-the checks that run before the signature check passed, and whether the signature is
-valid is unknown. A malformed or wrong-length signature still fails with
-`signature_invalid` first, but a forged signature of the right length gets the
-diagnostic, so it is never a pass. It passes through every aggregator, including the
-receipt path's rule that exactly one candidate key verifies. Its evidence on a real
-runtime is a CI job on Ubuntu 24.04 with OpenSSL 3.0.13, which checks that ML-DSA
-fails with this diagnostic, while the other CI jobs check that it verifies.
+`:algorithm_unsupported_on_substrate` is a diagnostic local to the implementation, not a
+protocol verdict. It is outside the conformance verdicts and outside the report bytes that
+two verifiers must agree on. It means the signature could not be checked: the checks that
+run before the signature check passed, and whether the signature is valid is unknown.
+
+A malformed or wrong-length signature still fails with `signature_invalid` first, but a
+forged signature of the right length gets the diagnostic, so it is never a pass. It passes
+through every aggregator, including the receipt path's rule that exactly one candidate key
+verifies. Its evidence on a real runtime is a CI job on Ubuntu 24.04 with OpenSSL 3.0.13,
+which checks that ML-DSA fails with this diagnostic, while the other CI jobs check that it
+verifies.
 
 ### The capability profile
 
-`Capability.Profile` is pure data the caller supplies, validated like `Limits`, that
-fails closed with `:invalid_profile` before verification starts. It has two axes, the
-accepted envelope `alg` names and the accepted `protocol_revision` range, applied per
-artifact. It is passed through every verify path, never applied as a first pass,
-because a first pass would change which error wins when several apply. Since 0.5.0
-that includes the context a standalone acceptance, termination or receipt call
-verifies again: the supplied revision (revision axis only, since it is unsigned), then
-the descriptor history or chain view, then the artifact itself. An artifact outside
-the profile fails with `:algorithm_outside_profile` or `:revision_outside_profile`
-before its own signature is checked, on every runtime alike.
+`Capability.Profile` is pure data the caller supplies, validated like `Limits`, that fails
+closed with `:invalid_profile` before verification starts. It has two axes, the accepted
+envelope `alg` names and the accepted `protocol_revision` range, applied per artifact. It is
+passed through every verify path, never applied as a first pass, because a first pass would
+change which error wins when several apply.
+
+Since 0.5.0 that includes the context a standalone acceptance, termination or receipt call
+verifies again: the supplied revision (revision axis only, since it is unsigned), then the
+descriptor history or chain view, then the artifact itself. An artifact outside the profile
+fails with `:algorithm_outside_profile` or `:revision_outside_profile` before its own
+signature is checked, on every runtime alike.
 
 The profile deliberately does not constrain declared key material. A descriptor that
 declares ML-DSA keys but is signed with Ed25519 is inside the profile for an

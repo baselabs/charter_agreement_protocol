@@ -12,15 +12,16 @@ Status: accepted, August 24, 2026.
 
 ## Context
 
-Every Charter Agreement Protocol artifact carries `protocol_revision` as a
-digest-covered member, and consumers declare an explicit set of revisions they accept.
-Compatibility is exact, or it is an error. Version tokens in identifiers (module names
-like `V2Decoder`, paths like `priv/v1/`, function names like `decode_v2`, test file
-names, config keys) would create a second versioning axis that nothing coordinates.
-That is the classic drift problem: two names each claim to be current, and neither
-is. The specification takes the same position: `spec/evolution.md` makes
-`protocol_revision` the sole version identity of the wire, with no parallel module
-families, path families or media types for new revisions.
+Every Charter Agreement Protocol artifact carries `protocol_revision` as a digest-covered
+member, and consumers declare an explicit set of revisions they accept. Compatibility is
+exact, or it is an error. Version tokens in identifiers (module names like `V2Decoder`,
+paths like `priv/v1/`, function names like `decode_v2`, test file names, config keys) would
+create a second versioning axis that nothing coordinates.
+
+That is the classic drift problem: two names each claim to be current, and neither is. The
+specification takes the same position: `spec/evolution.md` makes `protocol_revision` the
+sole version identity of the wire, with no parallel module families, path families or media
+types for new revisions.
 
 The Mix and Hex package, on the other hand, must carry a semantic version. A released
 library without one cannot be depended on. Reading "no version token in the protocol

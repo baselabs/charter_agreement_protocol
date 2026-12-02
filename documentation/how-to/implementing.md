@@ -48,13 +48,14 @@ priv/conformance/
     ...one file per surface...
 ```
 
-The index is canonical JSON (see [Canonical JSON](#canonical-json) below). Case
-files use the same encoding except that a float whose canonical spelling has no
-fraction or exponent carries `.0`, for example `2.0`. This preserves numeric token
-types in inputs. Readers must retain those types, including inside `claims` and
-profile revision bounds; converting `2.0` to an integer changes the input. No file
-has a trailing newline. A loader reads the whole directory: any file the index does not
-list, including a hidden file, makes the corpus invalid.
+The index is canonical JSON (see [Canonical JSON](#canonical-json) below). Case files use
+the same encoding except that a float whose canonical spelling has no fraction or exponent
+carries `.0`, for example `2.0`. This preserves numeric token types in inputs.
+
+Readers must retain those types, including inside `claims` and profile revision bounds;
+converting `2.0` to an integer changes the input. No file has a trailing newline. A loader
+reads the whole directory: any file the index does not list, including a hidden file, makes
+the corpus invalid.
 
 `index.json` has exactly these members:
 
@@ -299,12 +300,13 @@ malformed one fails with `digest_encoding_invalid`. Compare digests in constant 
 ### Timestamps
 
 RFC 3339 with an uppercase `T` and a `Z` offset and optional fractional seconds:
-`2026-08-25T12:00:00Z`. Second `60` is allowed only at 23:59 on June 30 or December 31,
-for example `2026-12-31T23:59:60Z`; CAP checks that rule only and consults no
-leap-second table. Lowercase `t` or `z`, a numeric offset, a space separator and an
-empty fraction (`12:00:00.Z`) all fail. The timestamp members of the core artifacts
-must also be 1 to 64 bytes long. Extension bodies apply their own schemas: the
-indexed-price `observation_instant` has no such length bound.
+`2026-08-25T12:00:00Z`. Second `60` is allowed only at 23:59 on June 30 or December 31, for
+example `2026-12-31T23:59:60Z`; CAP checks that rule only and consults no leap-second table.
+
+Lowercase `t` or `z`, a numeric offset, a space separator and an empty fraction
+(`12:00:00.Z`) all fail. The timestamp members of the core artifacts must also be 1 to 64
+bytes long. Extension bodies apply their own schemas: the indexed-price
+`observation_instant` has no such length bound.
 
 ### Signed artifacts
 

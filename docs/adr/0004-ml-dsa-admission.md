@@ -15,31 +15,34 @@ Date: September 14, 2026
 Accepted. Governs `protocol_revision` 3. This record covers the decisions visible on
 the wire.
 
-Amended September 15, 2026. OTP's `:crypto` verifies `mldsa44/65/87` from OTP 28.1
-only when the runtime links OpenSSL 3.5 or later, since FIPS 204 support landed in
-OpenSSL 3.5.0. Precompiled OTP builds link the operating system's `libcrypto.so.3`
-dynamically, so on Ubuntu 24.04 (OpenSSL 3.0.x) they can neither generate nor verify
-ML-DSA. No decision changes. Decision 8's declared floor is corrected to OTP 28.1 or
-later with OpenSSL 3.5 or later linked, and CI runs the full check suite on
-ubuntu-26.04 (OpenSSL 3.5.x). The corpus and the verdicts are unchanged.
+Amended September 15, 2026. OTP's `:crypto` verifies `mldsa44/65/87` from OTP 28.1 only when
+the runtime links OpenSSL 3.5 or later, since FIPS 204 support landed in OpenSSL 3.5.0.
+
+Precompiled OTP builds link the operating system's `libcrypto.so.3` dynamically, so on
+Ubuntu 24.04 (OpenSSL 3.0.x) they can neither generate nor verify ML-DSA. No decision
+changes. Decision 8's declared floor is corrected to OTP 28.1 or later with OpenSSL 3.5 or
+later linked, and CI runs the full check suite on ubuntu-26.04 (OpenSSL 3.5.x). The corpus
+and the verdicts are unchanged.
 
 ## Context
 
-Revision 2 settled the alg-name question for the classical operation. RFC 9864
-deprecates the polymorphic `EdDSA` name, CAP mints the fully specified `Ed25519`
-name, and the per-artifact binding rule ties every name to a minimum
-`protocol_revision`. But both registry rows verify with Ed25519 keys (`algorithm.ex`
-carries `key_algorithm: "Ed25519"` twice). So the agility that `spec/evolution.md`
-describes (data-driven dispatch, a second key grammar, a second cryptographic
-primitive) had never been exercised. Revision 2 changed only a name.
+Revision 2 settled the alg-name question for the classical operation. RFC 9864 deprecates
+the polymorphic `EdDSA` name, CAP mints the fully specified `Ed25519` name, and the
+per-artifact binding rule ties every name to a minimum `protocol_revision`.
 
-The migration target had been named since the specification was written: ML-DSA
-(FIPS 204), registered for JOSE and COSE by RFC 9964 (Proposed Standard, May 2026) as
-`ML-DSA-44`, `ML-DSA-65` and `ML-DSA-87`. That means pure ML-DSA only, `ctx` fixed to
-the empty string, keys of 1312, 1952 and 2592 bytes, and signatures of 2420, 3309 and
-4627 bytes. NIST IR 8547 says ML-DSA "can and should be put into use now". CNSA 2.0
-requires ML-DSA-87 for signatures in national security systems by 2030 to 2033. RFC
-9958 (PQUIP) gives guidance for adding post-quantum signatures to a protocol.
+But both registry rows verify with Ed25519 keys (`algorithm.ex` carries `key_algorithm:
+"Ed25519"` twice). So the agility that `spec/evolution.md` describes (data-driven dispatch,
+a second key grammar, a second cryptographic primitive) had never been exercised. Revision 2
+changed only a name.
+
+The migration target had been named since the specification was written: ML-DSA (FIPS 204),
+registered for JOSE and COSE by RFC 9964 (Proposed Standard, May 2026) as `ML-DSA-44`,
+`ML-DSA-65` and `ML-DSA-87`. That means pure ML-DSA only, `ctx` fixed to the empty string,
+keys of 1312, 1952 and 2592 bytes, and signatures of 2420, 3309 and 4627 bytes.
+
+NIST IR 8547 says ML-DSA "can and should be put into use now". CNSA 2.0 requires ML-DSA-87
+for signatures in national security systems by 2030 to 2033. RFC 9958 (PQUIP) gives guidance
+for adding post-quantum signatures to a protocol.
 
 The runtime was ready. OTP's `:crypto` verifies `mldsa44/65/87` from OTP 28.1 with raw
 public-key bytes, including signatures that Node generated. Node's built-ins cover all

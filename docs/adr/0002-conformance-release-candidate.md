@@ -41,16 +41,16 @@ generation script, which rewrites the case files and the index in
 cases) stays frozen and is required during regeneration. The full index recorder binds
 those cases together with the regenerated core.
 
-The package contents are an explicit allowlist in `mix.exs`. It includes the protocol
-code, the corpus, the release metadata and the normative documents. It excludes
-tests, scripts, internal project records and the independent verifier. Building or
-unpacking the archive checks the candidate's shape. Publication belongs to the
-maintainers' release process. CI qualifies the package and docs, retaining the
-exact archives and their manifest. The release operator dispatches
-`publish.yml` on the default branch for the qualified commit. The isolated
-upload job verifies the archives and uses package-scoped workload identity.
-Read-back verifies that Hex serves those exact bytes, and the release operator
-tags the commit recorded by the served docs.
+The package contents are an explicit allowlist in `mix.exs`. It includes the protocol code,
+the corpus, the release metadata and the normative documents. It excludes tests, scripts,
+internal project records and the independent verifier. Building or unpacking the archive
+checks the candidate's shape. Publication belongs to the maintainers' release process.
+
+CI qualifies the package and docs, retaining the exact archives and their manifest. The
+release operator dispatches `publish.yml` on the default branch for the qualified commit.
+The isolated upload job verifies the archives and uses package-scoped workload identity.
+Read-back verifies that Hex serves those exact bytes, and the release operator tags the
+commit recorded by the served docs.
 
 The release operator retries a held release after approval using the original
 qualification run ID. Upload refuses a missing package name or retired

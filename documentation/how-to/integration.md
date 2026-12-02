@@ -305,13 +305,12 @@ verify step is yours.
 
 ### Check before external signing
 
-Pass the holder's snapshot public key as raw bytes. CAP derives and keeps
-its verification context in the returned plan. Acceptance, party replacement
-and termination use an `ArtifactSet`. A descriptor uses nil or predecessor
-facts. A receipt uses `ChainFacts` or, for a legacy charter, a
-`CharterRevision`. A bare legacy revision returns `key: :unnamed` because
-it names no descriptor key. Preparing against a bare revision-8 charter
-returns `:signing_refused`.
+Pass the holder's snapshot public key as raw bytes. CAP derives and keeps its verification
+context in the returned plan. Acceptance, party replacement and termination use an
+`ArtifactSet`. A descriptor uses nil or predecessor facts. A receipt uses `ChainFacts` or,
+for a legacy charter, a `CharterRevision`. A bare legacy revision returns `key: :unnamed`
+because it names no descriptor key. Preparing against a bare revision-8 charter returns
+`:signing_refused`.
 
 Keep the plan as returned. `finish_signing/2` assembles under its limits
 and runs public verification with its context and profile. Limits apply

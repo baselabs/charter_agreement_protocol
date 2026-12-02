@@ -126,11 +126,12 @@ packages.
 
 Each requirement in the specification carries a stable identifier of the form
 `CAP-<SURFACE>-<tag>`, for example `CAP-CHAIN-contested-refusal`. The [requirements
-matrix](../../spec/requirements.md) lists, for each identifier, the corpus cells,
-tests and named source mutations that check it. The matrix is generated from
-`CharterAgreementProtocol.RequirementMap`, and the corpus check fails if the matrix is
-stale, if a requirement has no evidence, or if a corpus cell or mutation is bound to
-no requirement.
+matrix](../../spec/requirements.md) lists, for each identifier, the corpus cells, tests and
+named source mutations that check it.
+
+The matrix is generated from `CharterAgreementProtocol.RequirementMap`, and the corpus check
+fails if the matrix is stale, if a requirement has no evidence, or if a corpus cell or
+mutation is bound to no requirement.
 
 ## Changes to the corpus
 
