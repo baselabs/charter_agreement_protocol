@@ -341,10 +341,6 @@ defmodule CharterAgreementProtocol.Receipt do
   defp receipt_scope(_revision, [%DescriptorFacts{descriptor: descriptor}], kid, role),
     do: SigningScope.for_key(descriptor, kid, role, "receipt")
 
-  # A quorum can accept a revision without the issuing role, and the view
-  # need not hold that role's descriptor.
-  defp receipt_scope(_revision, [], _kid, _role), do: SigningScope.unverified()
-
   defp verify_prepared_signature(
          %{artifact: receipt, keys: keys, holder_keys: holders},
          profile
