@@ -536,17 +536,29 @@ defmodule CharterAgreementProtocol.SigningPrepareCases do
       }
     }
 
+    first = Map.put(receipt, "context", ctx)
+    new_key = hd(payload(d2)["verification_keys"])["public_key"]
+
+    second =
+      first
+      |> Map.put("public_key", new_key)
+      |> put_in(["claims", "revision_digest"], r2_digest)
+      |> put_in(["claims", "revision_number"], 2)
+
     unknown =
-      receipt
-      |> Map.put("context", ctx)
+      first
       |> put_in(["claims", "revision_digest"], tagged("unknown"))
       |> put_in(["claims", "revision_number"], 3)
 
-    new_key = hd(payload(d2)["verification_keys"])["public_key"]
-
     [
-      valid("signing-two-key-receipt-first", unknown),
-      valid("signing-two-key-receipt-second", Map.put(unknown, "public_key", new_key))
+      valid("signing-receipt-key-before-rotation", first),
+      valid("signing-receipt-key-after-rotation", second),
+      invalid("signing-two-key-receipt-first", unknown, "signing_refused"),
+      invalid(
+        "signing-two-key-receipt-second",
+        Map.put(unknown, "public_key", new_key),
+        "signing_refused"
+      )
     ]
   end
 

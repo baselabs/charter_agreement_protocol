@@ -209,7 +209,7 @@ defmodule CharterAgreementProtocol.Conformance.CorpusTest do
     assert counts["receipt.verify"] == 78
     assert counts["receipt.decode"] == 2
     assert counts["receipt.inspect"] == 44
-    assert counts["signing.prepare"] == 147
+    assert counts["signing.prepare"] == 149
   end
 
   for group <- [:ed25519, :ml_dsa] do
@@ -619,11 +619,6 @@ defmodule CharterAgreementProtocol.Conformance.CorpusTest do
       "party_descriptor_digest" => facts.party_descriptor_digest,
       "descriptor_position" => Atom.to_string(facts.descriptor_position)
     }
-
-    output =
-      if facts.issuer_time_ordering,
-        do: Map.put(output, "issuer_time_ordering", Atom.to_string(facts.issuer_time_ordering)),
-        else: output
 
     %{"status" => "valid", "output" => Map.merge(output, projected_scope(facts))}
   end

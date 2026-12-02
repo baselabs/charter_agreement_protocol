@@ -59,7 +59,7 @@ defmodule CharterAgreementProtocol.Architecture.ReleaseGateTest do
     signing-key-shape-skip
     signing-strict-point-skip
     signing-snapshot-match-skip
-    signing-receipt-first-key-only
+    signing-receipt-acceptance-skip
     signing-runtime-support-invert
     signing-refusal-skip
     signing-unheld-code-collapse

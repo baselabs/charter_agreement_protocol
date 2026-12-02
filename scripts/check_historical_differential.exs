@@ -47,7 +47,9 @@ defmodule CharterAgreementProtocol.HistoricalDifferentialGate do
     "receipt-verify-empty-profile" => {"valid", "valid"},
     "receipt-verify-missing-algorithms" => {"valid", "valid"},
     "receipt-verify-missing-revisions" => {"valid", "valid"},
-    "signing-bare-revision-receipt" => {"valid", "signing_refused"}
+    "signing-bare-revision-receipt" => {"valid", "signing_refused"},
+    "signing-two-key-receipt-first" => {"valid", "signing_refused"},
+    "signing-two-key-receipt-second" => {"valid", "signing_refused"}
   }
 
   @legacy_preparation_transitions %{

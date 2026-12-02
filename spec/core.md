@@ -444,15 +444,17 @@ failure uses `signing_key_invalid` [CAP-SIGNING-key-shape].
 
 The snapshot's kid, public bytes and artifact key algorithm MUST match an
 active eligible candidate, or the membership check returns
-`signing_key_mismatch` [CAP-SIGNING-snapshot-membership]. Multiple eligible
-receipt candidates may share a key id. A former holder's descriptor key may
-resolve from the claimed revision while the issuing role's current owner
-makes it ineligible. If all resolved receipt keys are ineligible on that
-basis, preparation returns `receipt_claims_mismatch` before membership
-[CAP-SIGNING-snapshot-membership]. Preparing a receipt requires chain facts
-and an accepted named revision. A bare revision, absent revision, or
-proposed revision returns `signing_refused`.
-Other successful plans report `matched`.
+`signing_key_mismatch` [CAP-SIGNING-snapshot-membership]. The same key id
+can identify different keys across descriptor rotations.
+
+A former holder's descriptor key may resolve from the claimed revision
+while the issuing role's current owner makes it ineligible. If all
+resolved receipt keys are ineligible on that basis, preparation returns
+`receipt_claims_mismatch` before membership [CAP-SIGNING-snapshot-membership].
+
+Preparing a receipt requires chain facts and an accepted named revision.
+A bare revision, absent revision, or proposed revision returns
+`signing_refused`. Other successful plans report `matched`.
 
 Checked producers MUST refuse an outside acceptance, termination, or
 receipt with `signing_refused` and subject `["signing_input", "scope"]`

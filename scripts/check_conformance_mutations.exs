@@ -673,10 +673,10 @@ defmodule CharterAgreementProtocol.ConformanceMutationGate do
       command: ~w(mix test test/conformance/corpus_test.exs --seed 42)
     },
     %{
-      name: "signing-receipt-first-key-only",
-      path: "lib/charter_agreement_protocol/signing_plan.ex",
-      from: "if Enum.any?(keys, &(candidate(&1) == {public_key, key_algorithm})),",
-      to: "if Enum.any?(Enum.take(keys, 1), &(candidate(&1) == {public_key, key_algorithm})),",
+      name: "signing-receipt-acceptance-skip",
+      path: "lib/charter_agreement_protocol/receipt.ex",
+      from: "defp prepare_context(%{projection: %{named_revision: :accepted}} = prepared) do",
+      to: "defp prepare_context(%{projection: %{named_revision: _status}} = prepared) do",
       command: ~w(mix test test/conformance/corpus_test.exs --seed 42)
     },
     %{

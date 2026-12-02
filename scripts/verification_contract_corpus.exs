@@ -122,6 +122,11 @@ defmodule CharterAgreementProtocol.VerificationContractCorpus do
     ]
   end
 
+  def project(%{"id" => "receipt-legacy-successor-without-accepted-parent"} = row) do
+    # Both revisions remain proposed, so the view supplies no receipt verification key.
+    %{row | "class" => "signature_invalid", "expect" => invalid("signature_invalid")}
+  end
+
   def project(%{"surface" => "receipt.verify", "input" => %{"revision_text" => text}} = row)
       when is_binary(text) do
     if row["id"] == "receipt-malformed-revision-context",

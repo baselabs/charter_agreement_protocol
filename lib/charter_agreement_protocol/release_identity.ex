@@ -3223,13 +3223,32 @@ defmodule CharterAgreementProtocol.ReleaseIdentity do
     %{
       class: :verdict_narrowing,
       direction: :green_to_red,
+      operation: "receipt.verify",
+      description: "Require a receipt verification key from an accepted revision.",
+      witnesses: [
+        %{
+          entry_point: "corpus_runner",
+          baselines: ["hex:1.0.0", "npm:1.0.0"],
+          cases: ["receipt-legacy-successor-without-accepted-parent"],
+          from: "valid",
+          to: "signature_invalid"
+        }
+      ]
+    },
+    %{
+      class: :verdict_narrowing,
+      direction: :green_to_red,
       operation: "signing.prepare",
       description: "Require an accepted chain revision for receipt preparation.",
       witnesses: [
         %{
           entry_point: "corpus_runner",
           baselines: ["hex:1.0.0", "npm:1.0.0"],
-          cases: ["signing-bare-revision-receipt"],
+          cases: ~w(
+            signing-bare-revision-receipt
+            signing-two-key-receipt-first
+            signing-two-key-receipt-second
+          ),
           from: "valid",
           to: "signing_refused"
         }

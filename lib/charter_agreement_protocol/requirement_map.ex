@@ -8,6 +8,8 @@ defmodule CharterAgreementProtocol.RequirementMap do
   CAP never authorizes.
   """
 
+  alias CharterAgreementProtocol.Conformance.Corpus
+
   @entries [
     {"CAP-INSPECTION-provenance",
      [
@@ -314,7 +316,11 @@ defmodule CharterAgreementProtocol.RequirementMap do
     {"CAP-CONFORMANCE-runner-inputs",
      [
        {:corpus,
-        Enum.map(CharterAgreementProtocol.Conformance.Corpus.surfaces(), &(&1 <> ":invalid_type"))},
+        for(
+          surface <- Corpus.surfaces(),
+          "invalid_type" in Map.fetch!(Corpus.floor(), surface).required,
+          do: surface <> ":invalid_type"
+        )},
        {:gate, CharterAgreementProtocol.Conformance.RunnerPropertyTest},
        {:mutation, "runner-null-axis-default"}
      ]},
@@ -406,7 +412,7 @@ defmodule CharterAgreementProtocol.RequirementMap do
        {:gate, CharterAgreementProtocol.Architecture.PreSignCheckTest},
        {:gate, CharterAgreementProtocol.Conformance.CorpusTest},
        {:mutation, "signing-snapshot-match-skip"},
-       {:mutation, "signing-receipt-first-key-only"}
+       {:mutation, "signing-receipt-acceptance-skip"}
      ]},
     {"CAP-SIGNING-set-context",
      [
