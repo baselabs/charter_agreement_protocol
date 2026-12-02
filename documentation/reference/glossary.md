@@ -94,9 +94,10 @@ machine-readable terms govern if they disagree. CAP records it and does not act 
   in an artifact's extensions.
 
 **Protocol revision.** The wire version an artifact declares (`protocol_revision`).
-CAP 1.3 verifies protocol revisions 1, 2 and 3, including ML-DSA signatures
+CAP 2.0 verifies protocol revisions 1, 2 and 3, including ML-DSA signatures
 from revision 3. It also verifies revision 8 for party descriptors, descriptor
-publications, charter revisions, acceptances and termination notices.
+publications, charter revisions, acceptances and termination notices, and
+revision 9 for party descriptors and descriptor publications.
 Revision-8 charters can declare party quorums and assignments. Receipts that
 refer to them still use protocol revisions 1, 2 or 3.
 

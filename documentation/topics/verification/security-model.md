@@ -85,10 +85,10 @@ These are the parts of security that CAP leaves to your application. The
   neither `:signature_invalid` nor a pass: the checks before the signature passed,
   but whether the signature is valid is unknown.
 - **Verify after you produce.** After `assemble_compact/2`, verify the compact through
-  CAP before you store or send it. For a receipt, use full chain context, because the
-  revision-only form does not check the signature. `charter_agreement_signer`
-  verifies each artifact it signs before returning it, and checks the signature
-  against the public key of the key it used.
+  CAP before you store or send it. For a receipt, pass chain facts: a bare
+  revision returns `:signature_unverifiable` and never checks the signature.
+  `charter_agreement_signer` verifies each artifact it signs before returning
+  it, and checks the signature against the public key of the key it used.
 - **Pin your trust anchors.** Decide outside CAP which genesis descriptor (its
   `party_id`) belongs to each counterparty, store it, and check that the facts you get
   name that `party_id`. The shipped corpus and demo keys are test data. Never treat

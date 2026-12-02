@@ -142,11 +142,12 @@ matches the sign bit to obtain `P = (x, y)`. A verifier MUST reject when
 [CAP-SIGNATURE-ed25519-verification].
 
 Every attached artifact carries
-`protocol_revision`; revisions 1, 2, 3, and 8 are defined (revision 1 closed
-the `alg` name set to `EdDSA`; revision 2 admits the fully-specified
+`protocol_revision`; revisions 1, 2, 3, 8, and 9 are defined (revision 1
+closed the `alg` name set to `EdDSA`; revision 2 admits the fully-specified
 `Ed25519` name; revision 3 admits the ML-DSA names; revision 8 adds
 key commitments and publication for party descriptors, and quorum and
-assignment for charters), and a decoder
+assignment for charters; revision 9 adds proof of possession for party
+descriptor keys), and a decoder
 encountering an unknown revision MUST fail closed
 [CAP-REVISION-fail-closed].
 

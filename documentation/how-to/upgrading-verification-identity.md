@@ -264,31 +264,6 @@ Verification semantics stays 7. Existing artifacts need no migration.
 - **Generated conformance files hold one canonical case per line.** Readers also
   accept the compact layout in earlier releases.
 
-## Choose the dependency requirement
-
-```elixir
-{:charter_agreement_protocol, "~> 1.3"}
-```
-
-The 1.x public Elixir API follows Semantic Versioning. `~> 1.3` accepts
-1.3.x patches and later 1.x minor releases. `~> 1.3.0` accepts only 1.3.x patches.
-Verification behavior has its own identity: record the semantics version,
-corpus, registry and specification digests whenever updating the lock.
-A package major version does not change an artifact's `protocol_revision`.
-
-Your `mix.lock` fixes the exact version until `mix deps.update`. If exact
-package bytes matter, use `== 1.3.1` and retain the Hex checksum from the lock.
-
-## Runtimes that cannot verify ML-DSA
-
-A runtime without ML-DSA support returns
-`:algorithm_unsupported_on_substrate` for those artifacts. See
-[compatibility](../reference/compatibility.md) for the runtime requirements.
-
-To get the same answer on every machine, pass a
-profile that admits only what the runtime can verify; when the runtime is
-upgraded, widen the profile. [Integrate CAP into an application](integration.md)
-shows both.
 ## From 1.3.x to 2.0.0
 
 Install the new verifier and re-verify your retained compacts and charter
@@ -315,3 +290,29 @@ identity with records it qualified.
   in the returned order. Use a matching signer that implements this
   protocol, or follow the [external signing guide](integration.md).
   Revision-8 descriptors and their existing commitments stay verifiable.
+
+## Choose the dependency requirement
+
+```elixir
+{:charter_agreement_protocol, "~> 2.0"}
+```
+
+The 2.x public Elixir API follows Semantic Versioning. `~> 2.0` accepts
+2.0.x patches and later 2.x minor releases. `~> 2.0.0` accepts only 2.0.x patches.
+Verification behavior has its own identity: record the semantics version,
+corpus, registry and specification digests whenever updating the lock.
+A package major version does not change an artifact's `protocol_revision`.
+
+Your `mix.lock` fixes the exact version until `mix deps.update`. If exact
+package bytes matter, use `== 2.0.0` and retain the Hex checksum from the lock.
+
+## Runtimes that cannot verify ML-DSA
+
+A runtime without ML-DSA support returns
+`:algorithm_unsupported_on_substrate` for those artifacts. See
+[compatibility](../reference/compatibility.md) for the runtime requirements.
+
+To get the same answer on every machine, pass a
+profile that admits only what the runtime can verify; when the runtime is
+upgraded, widen the profile. [Integrate CAP into an application](integration.md)
+shows both.

@@ -7,7 +7,7 @@ SPDX-License-Identifier: Apache-2.0
 
 All notable public changes to `charter_agreement_protocol` are documented here.
 
-## [Unreleased]
+## [2.0.0] — 2026-12-02
 
 ### Added
 

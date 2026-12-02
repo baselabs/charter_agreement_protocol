@@ -89,7 +89,7 @@ An artifact outside the profile fails with `:algorithm_outside_profile` or
 a signature verdict. Artifacts the call checked earlier, such as the context, may
 already have had their signatures verified.
 
-`Profile.full/0` includes every registry name and revisions 1, 2, 3, and 8.
+`Profile.full/0` includes every registry name and revisions 1, 2, 3, 8, and 9.
 A call without a profile behaves exactly like a call with `Profile.full/0`.
 A profile selects a subset of the registry.
 
@@ -104,7 +104,7 @@ alias CharterAgreementProtocol.Capability.Profile
 ```
 
 `Profile.new/1` takes `:algorithms` (a non-empty list of registry names without
-repeats) and `:revisions` (`{min, max}` with endpoints among 1, 2, 3, and 8,
+repeats) and `:revisions` (`{min, max}` with endpoints among 1, 2, 3, 8, and 9,
 and `min <= max`). Leave
 either out, or pass `nil`, to keep the full value. Anything else returns
 `{:error, %Error{code: :invalid_profile}}`, and a malformed profile struct passed to a
