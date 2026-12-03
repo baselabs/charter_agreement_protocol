@@ -284,7 +284,12 @@ defmodule CharterAgreementProtocol.MixProject do
 
   defp aliases do
     [
-      ci: ["cmd python3 scripts/covering_parity.py check", "gate", "proof.setup", "test --seed 42"],
+      ci: [
+        "cmd python3 scripts/covering_parity.py check",
+        "gate",
+        "proof.setup",
+        "test --seed 42"
+      ],
       gate: ["edit.check", "toolchain.check", "workflow.check", "history.check"],
       "edit.check": [
         "format --check-formatted --no-compile",
