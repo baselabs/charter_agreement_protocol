@@ -163,6 +163,7 @@ defmodule PublishWorkflowTest do
     assert qualify =~ ~r/^    timeout-minutes: [1-9]\d* # Run \d+: slowest green /m
     assert qualify =~ "uses: #{@action}"
     assert qualify =~ @hex_version
+
     assert [checkout] =
              Regex.run(~r/actions\/checkout@[^\n]+\n        with:\n(?: {10}[^\n]+\n)+/, qualify)
 

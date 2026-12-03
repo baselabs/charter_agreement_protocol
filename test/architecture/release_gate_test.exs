@@ -128,6 +128,7 @@ defmodule CharterAgreementProtocol.Architecture.ReleaseGateTest do
     aliases = Mix.Project.config()[:aliases]
 
     assert aliases[:gate] == ["edit.check", "toolchain.check", "workflow.check", "history.check"]
+
     assert aliases[:ci] == [
              "cmd python3 scripts/covering_parity.py check",
              "gate",
