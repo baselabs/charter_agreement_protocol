@@ -27,6 +27,7 @@ You need:
   The repository pins development runtimes in `.tool-versions` and checks
   the running OTP major in `config/config.exs`. The verifier-source gate
   resolves the Node executable behind version-manager shims.
+- **Python 3.11 or newer with PyYAML installed**, as `python3` for `mix ci`.
 - **git with full history and tags.** `mix historical.check` reads the
   corpora of earlier releases from their tags, so a shallow clone fails.
 - **Network access** the first time you run the tests: they fetch the
