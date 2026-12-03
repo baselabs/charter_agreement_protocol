@@ -15,15 +15,13 @@ concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
-env:
-  # Mix's build lock can wait on a lock an earlier mix process in the same job
-  # already released when the new process is handed that process's lock port.
-  # Every mix process in these jobs runs one at a time on its build path; a job
-  # that runs mix concurrently on one build path sets this to "1" at job level.
-  # Remove this with the pin move to the first stable Elixir release carrying
-  # upstream commits d3f4cc8 and b703302.
-  MIX_OS_CONCURRENCY_LOCK: "0"
-
+# MIX_OS_CONCURRENCY_LOCK: "0" is set on every job and gate step that runs mix.
+# Mix's build lock can wait on a lock an earlier mix process in the same job
+# already released when the new process is handed that process's lock port.
+# Every mix process in these jobs runs one at a time on its build path; a job
+# that runs mix concurrently on one build path sets this to "1" at job level.
+# Remove this with the pin move to the first stable Elixir release carrying
+# upstream commits d3f4cc8 and b703302.
 jobs:
   gate:
     runs-on: ubuntu-24.04
@@ -101,9 +99,13 @@ jobs:
         run: scripts/toolchain.sh --installed "golang=$EXPECTED_GO"
 
       - name: Install the Hex client pinned by the release action
+        env:
+          MIX_OS_CONCURRENCY_LOCK: "0"
         uses: ./.github/actions/install-hex
 
       - name: Check format, package declaration, dependencies, workflows and history
+        env:
+          MIX_OS_CONCURRENCY_LOCK: "0"
         run: mix gate
 
       - name: Save the checked dependency sources
@@ -129,6 +131,7 @@ jobs:
       max-parallel: 2
       matrix: ${{ fromJSON(needs.gate.outputs.quality_matrix) }}
     env:
+      MIX_OS_CONCURRENCY_LOCK: "0"
       MIX_ENV: test
     steps:
       - name: Check out source (full history)
@@ -176,6 +179,8 @@ jobs:
       matrix: ${{ fromJSON(needs.gate.outputs.quality_matrix) }}
     outputs:
       quality_matrix: ${{ needs.gate.outputs.quality_matrix }}
+    env:
+      MIX_OS_CONCURRENCY_LOCK: "0"
     steps:
       - name: Check out source (full history)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -221,6 +226,8 @@ jobs:
       fail-fast: false
       max-parallel: 2
       matrix: ${{ fromJSON(needs.test.outputs.quality_matrix) }}
+    env:
+      MIX_OS_CONCURRENCY_LOCK: "0"
     steps:
       - name: Check out source (full history)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -274,6 +281,7 @@ jobs:
       max-parallel: 2
       matrix: ${{ fromJSON(needs.gate.outputs.quality_matrix) }}
     env:
+      MIX_OS_CONCURRENCY_LOCK: "0"
       MIX_ENV: test
     steps:
       - name: Check out source (full history)
@@ -346,6 +354,7 @@ jobs:
       max-parallel: 8
       matrix: ${{ fromJSON(needs.gate.outputs.mutation_matrix) }}
     env:
+      MIX_OS_CONCURRENCY_LOCK: "0"
       MIX_ENV: test
     steps:
       - name: Check out source (full history)
@@ -387,6 +396,8 @@ jobs:
     timeout-minutes: 5 # Run 46947465956: slowest green 1m32s; 5-minute floor.
     name: Capability-limited substrate
     runs-on: ubuntu-24.04
+    env:
+      MIX_OS_CONCURRENCY_LOCK: "0"
     steps:
       - name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -433,6 +444,8 @@ jobs:
     timeout-minutes: 5 # Run 46947465956: slowest green 1m00s; 5-minute floor.
     permissions:
       contents: read
+    env:
+      MIX_OS_CONCURRENCY_LOCK: "0"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

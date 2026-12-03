@@ -1,14 +1,13 @@
 # Covering declaration for the `gate` job in .github/workflows/ci.yml.
 # The covering command (`mix ci`) runs these gate commands first, in this order.
 
-gate = ["python3 scripts/covering_parity.py check", "mix gate"]
+gate = [
+  "python3 scripts/covering_parity.py check",
+  { run = "mix gate", env = { MIX_OS_CONCURRENCY_LOCK = "0" } },
+]
 
 # Includes external actions called by the gate's local composite actions.
 setup = ["actions/checkout", "erlef/setup-beam", "actions/setup-go", "actions/upload-artifact"]
-
-[[ignore_env]]
-name = "MIX_OS_CONCURRENCY_LOCK"
-reason = "Works around a Mix build-lock handoff between sequential mix processes on the hosted runner; results do not depend on it."
 
 [[ci_only]]
 job = "gate"
